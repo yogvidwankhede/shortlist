@@ -1,6 +1,7 @@
 """Shared loading for the experiments: candidate pools, judge labels and per-job groups."""
 import json
 import random
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from shortlist.load import read_jsonl
@@ -44,13 +45,11 @@ def candidates(pairs: list[Pair], docs: dict[str, Doc], retrievers: list, resume
     return [p for _, have in sorted(by_job.items()) for _, p in sorted(have.items())]
 
 
-def judge_pairs(judge, pairs: list[Pair], docs: dict[str, Doc]) -> list[dict]:
-    rows = []
-    for p in pairs:
-        grade = judge.grade(docs[p.job_id].text, docs[p.resume_id].text)
-        if grade is not None:
-            rows.append({"job_id": p.job_id, "resume_id": p.resume_id, "grade": grade})
-    return rows
+def judge_pairs(judge, pairs: list[Pair], docs: dict[str, Doc], workers: int = 4) -> list[dict]:
+    with ThreadPoolExecutor(workers) as pool:
+        grades = pool.map(lambda p: judge.grade(docs[p.job_id].text, docs[p.resume_id].text), pairs)
+        return [{"job_id": p.job_id, "resume_id": p.resume_id, "grade": g}
+                for p, g in zip(pairs, grades) if g is not None]
 
 
 def groups(rows: list[dict], docs: dict[str, Doc]) -> dict[str, tuple]:
