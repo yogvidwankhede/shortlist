@@ -27,7 +27,7 @@ class Judge:
 
     def grade(self, job: str, resume: str) -> int | None:
         user = block("job", job) + "\n" + block("resume", resume)
-        key = hashlib.sha256("\0".join((self.model, SYSTEM, user)).encode()).hexdigest()
+        key = hashlib.sha256(f"{self.model}\0{SYSTEM}\0{user}".encode()).hexdigest()
         if key in self.known:
             return self.known[key]
         reply = self.chat(self.model, SYSTEM, user, SCHEMA)
