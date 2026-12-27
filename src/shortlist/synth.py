@@ -21,13 +21,13 @@ JOB_LINES = [
     "The role requires {a}.", "Day to day you will rely on {b}.", "Strong {c} is essential.",
     "We expect at least {years} years of relevant work.", "You will own projects from design to delivery.",
     "Clear written communication matters here.", "The position is hybrid with a flexible schedule.",
-    "Our group serves customers in {place}.", "Team reference {ref}.",
+    "Our group serves customers in {place}.", "Team reference REF{ref}.",
 ]
 CV_LINES = [
     "I have spent {years} years in {family}.", "My recent work used {a}.", "I regularly apply {b}.",
     "Colleagues ask me about {c}.", "I delivered projects from design to delivery.",
     "I write clear documentation.", "Previously based in {place}.", "I enjoy mentoring new teammates.",
-    "Portfolio reference {ref}.", "I am looking for a role with more ownership.",
+    "Portfolio reference REF{ref}.", "I am looking for a role with more ownership.",
 ]
 PLACES = ["Leeds", "Austin", "Pune", "Lagos", "Porto", "Osaka", "Denver", "Krakow", "Lima", "Cork"]
 

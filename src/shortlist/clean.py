@@ -7,20 +7,57 @@ from shortlist.schema import Corpus, Doc
 
 _LANG = LanguageIdentifier.from_model_file(MODEL_FILE, norm_probs=True)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_URL = re.compile(r"(?:https?://|www\.)\S+|\b(?:linkedin|github|gitlab|t)\.(?:com|me)/\S+", re.IGNORECASE)
-_HANDLE = re.compile(r"(?<![\w@])@[A-Za-z_]\w{3,}")
-_PHONE = re.compile(r"(?<![\w.])\+?\(?\d[\d ()-]{7,}\d(?![\w.])")
+_SPELLED_EMAIL = re.compile(
+    r"[\w.+-]+\s*[\[(]\s*at\s*[\])]\s*[\w-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\w-]+|\.[\w-]+)+", re.IGNORECASE)
+_MESSENGER = re.compile(r"\b(?:skype|telegram|whatsapp|viber|discord)(?:\s+id)?\s*:\s*\S+", re.IGNORECASE)
+_URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_DOMAIN = re.compile(
+    r"(?<![\w.-])(?:[\w-]+\.)+(?:com|me|io|net|org|dev|app|info|xyz|ru|ua|co|uk|de|pl)(?![\w.-]*\w)(?:/\S*)?",
+    re.IGNORECASE)
+_TECH_NAMES = {"asp.net", "ado.net", "vb.net", "ml.net", "socket.io", "java.io", "java.net", "system.io",
+               "system.net", "draw.io"}
+_HANDLE = re.compile(r"(?<![\w@])@([A-Za-z_]\w{3,})")
+_ANNOTATIONS = {"Component", "Autowired", "Override", "Test", "Service", "Repository", "Controller",
+                "RestController", "Entity", "Bean", "Injectable", "Input", "Output", "NgModule", "Transactional",
+                "SpringBootApplication", "RequestMapping", "Configuration", "Deprecated", "Before", "After"}
+# 9 to 15 digits with up to two separator characters between neighbours.
+_PHONE = re.compile(r"(?<![\w])\+?\(?\d(?:[ \t\n\u00a0\u2009\u202f().\-\u2010-\u2015/]{0,2}\d){8,14}(?!\w)")
+_DATE = re.compile(r"(?:(?<!\d)(?:0?[1-9]|1[0-2])[ ./-])?(?<!\d)(?:19|20)\d\d(?!\d)")
+_THOUSANDS = re.compile(r"\d{1,3}(?:[ \u00a0,.]000){2,}")
 
 
 def _phone(match: re.Match) -> str:
-    # Nine or more digits; "2019 - 2023" has eight and stays.
-    return " " if sum(c.isdigit() for c in match.group()) >= 9 else match.group()
+    found = match.group()
+    only_dates = not re.search(r"\d", _DATE.sub("", found))
+    if only_dates or _THOUSANDS.fullmatch(found):
+        return found
+    return " "
+
+
+def _domain(match: re.Match) -> str:
+    return match.group() if match.group().lower() in _TECH_NAMES else " "
+
+
+def _handle(match: re.Match) -> str:
+    return match.group() if match.group(1) in _ANNOTATIONS else " "
+
+
+def scrub_counted(text: str) -> tuple[str, int]:
+    removed = 0
+    for pattern, replace in ((_SPELLED_EMAIL, " "), (_EMAIL, " "), (_MESSENGER, " "), (_URL, " "),
+                             (_DOMAIN, _domain), (_HANDLE, _handle), (_PHONE, _phone)):
+        def substitute(match: re.Match, replace=replace) -> str:
+            nonlocal removed
+            new = replace if isinstance(replace, str) else replace(match)
+            removed += new != match.group()
+            return new
+
+        text = pattern.sub(substitute, text)
+    return text, removed
 
 
 def scrub(text: str) -> str:
-    for pattern in (_EMAIL, _URL, _HANDLE):
-        text = pattern.sub(" ", text)
-    return _PHONE.sub(_phone, text)
+    return scrub_counted(text)[0]
 
 
 def _is_english(text: str) -> bool:
@@ -36,10 +73,12 @@ def _is_english(text: str) -> bool:
 
 
 def clean(corpus: Corpus) -> tuple[Corpus, dict[str, int]]:
-    counts = {"empty": 0, "non_english": 0, "orphan_pairs": 0}
+    counts = {"empty": 0, "non_english": 0, "orphan_pairs": 0, "scrubbed": 0}
     kept: list[Doc] = []
     for doc in corpus.docs:
-        text = scrub(doc.text).strip()
+        text, removed = scrub_counted(doc.text)
+        counts["scrubbed"] += removed
+        text = text.strip()
         if not text:
             counts["empty"] += 1
         elif not _is_english(text):

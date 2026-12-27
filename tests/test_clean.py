@@ -1,3 +1,7 @@
+import re
+
+import pytest
+
 from shortlist.clean import clean, scrub
 from shortlist.schema import Corpus, Doc, Pair
 
@@ -26,7 +30,7 @@ def test_empty_and_non_english_are_dropped_and_counted():
         pairs=[Pair(job_id="j", resume_id="blank"), Pair(job_id="j", resume_id="uk")])
     out, counts = clean(corpus)
     assert [d.id for d in out.docs] == ["j"] and out.pairs == []
-    assert counts == {"empty": 1, "non_english": 1, "orphan_pairs": 2}
+    assert counts == {"empty": 1, "non_english": 1, "orphan_pairs": 2, "scrubbed": 0}
 
 
 def test_long_text_is_not_truncated():
@@ -38,3 +42,21 @@ def test_long_text_is_not_truncated():
 def test_short_english_skill_list_is_kept():
     out, _ = clean(Corpus(docs=[_doc("r", "resume", "Python, SQL, AWS, Docker")], pairs=[]))
     assert len(out.docs) == 1
+
+
+@pytest.mark.parametrize("text", [
+    "Call +1 555-010-9999.", "Phone +380671234567.", "555.010.9999", "067/123/4567",
+    "+38\u00a0067\u00a0123\u00a045\u00a067", "067\u2013123\u201345\u201367", "+380 67\n123 45 67",
+    "facebook.com/john.doe", "behance.net/johnd", "johndoe.github.io/cv", "me.dev",
+    "telegram: john_doe", "Skype: live:john.doe", "john [at] gmail [dot] com",
+])
+def test_scrub_removes_every_reviewed_contact_format(text):
+    assert not re.search(r"john|\d{3}|me\.dev", scrub(text))
+
+
+@pytest.mark.parametrize("text", [
+    "01 2019 - 05 2023", "2015-2018 2019-2023", "1 000 000 000 requests", "@Component @Autowired",
+    "ASP.NET, Socket.IO, Node.js, java.io", "03.2020 - 11.2022",
+])
+def test_scrub_keeps_dates_numbers_and_tech_names(text):
+    assert scrub(text) == text
