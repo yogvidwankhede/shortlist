@@ -1,5 +1,7 @@
 import random
 
+import pytest
+
 from shortlist.schema import Corpus, Doc, Pair
 from shortlist.split import assign, cluster, split
 
@@ -62,3 +64,38 @@ def test_self_contained_groups_are_split_whole_so_nothing_is_discarded():
     parts = split(Corpus(docs=docs, pairs=pairs))
     assert sum(map(len, parts.values())) == len(pairs)
     assert len(parts["test"]) > 30
+
+
+def _edited(n_words, changed, appended=0, trials=60, seed=5):
+    rng = random.Random(seed)
+    docs = []
+    for t in range(trials):
+        words = _text(rng, n_words).split()
+        other = list(words)
+        for i in rng.sample(range(n_words), changed):
+            other[i] = f"edit{rng.randrange(10**6)}"
+        other += _text(rng, appended).split() if appended else []
+        docs += [_doc(f"a:{t}", "resume", " ".join(words)), _doc(f"b:{t}", "resume", ". ".join(other).upper())]
+    ids = cluster(docs)
+    return sum(ids[f"a:{t}"] == ids[f"b:{t}"] for t in range(trials)) / trials
+
+
+@pytest.mark.parametrize("n_words,changed,appended", [(40, 1, 0), (80, 3, 0), (200, 5, 0), (200, 0, 80)])
+def test_edited_or_extended_copies_are_caught(n_words, changed, appended):
+    assert _edited(n_words, changed, appended) >= 0.95
+
+
+def test_a_dense_source_does_not_move_another_sources_documents():
+    rng = random.Random(6)
+    own, pairs = [], []
+    for j in range(60):
+        own.append(_doc(f"syn:j{j}", "job", _text(rng)))
+        for k in range(4):
+            own.append(_doc(f"syn:r{j}-{k}", "resume", _text(rng)))
+            pairs.append(Pair(job_id=f"syn:j{j}", resume_id=f"syn:r{j}-{k}"))
+    dense = [_doc(f"d:j{i}", "job", _text(rng)) for i in range(100)]
+    dense += [_doc(f"d:r{i}", "resume", _text(rng)) for i in range(100)]
+    crossed = [Pair(job_id=f"d:j{rng.randrange(100)}", resume_id=f"d:r{rng.randrange(100)}") for _ in range(800)]
+    alone = assign(own, pairs=pairs)
+    together = assign(own + dense, pairs=pairs + crossed)
+    assert all(together[d.id] == alone[d.id] for d in own)
