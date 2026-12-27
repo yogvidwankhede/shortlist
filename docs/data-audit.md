@@ -17,7 +17,4 @@ Gate (plan, task 1): at least one source with graded or outcome labels must clea
 ## Owner decision (2026-12-27)
 All three routes: Djinni with our own labels, a synthetic corpus, and a licence request for the graded benchmark (not yet sent). Published, licensed, anonymised CVs are allowed.
 
-## Conflict with the design (resolved above)
-The design first banned real applicants while listing Djinni (anonymised CVs of real applicants). The owner chose to allow published, licensed, anonymised CVs.
-
 Licences were read from Hugging Face cards and the GitHub API. This is not legal advice.
