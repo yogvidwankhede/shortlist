@@ -14,7 +14,10 @@ Gate (plan, task 1): at least one source with graded or outcome labels must clea
 | nusratrita/resume-job-benchmark-audit (code and ID-only labels) | MIT (repository) | Human labels by ID | Useless without the unlicensed text |
 | ESCO taxonomy | Not checked | None | Not checked |
 
-## Conflict with the design
+## Owner decision (2026-12-27)
+All three routes: Djinni with our own labels, a synthetic corpus, and a licence request for the graded benchmark (not yet sent). Published, licensed, anonymised CVs are allowed.
+
+## Conflict with the design (resolved above)
 The design says "No real applicants, no scraped profiles" and also lists Djinni, which is anonymised CVs of real applicants. The owner has to pick one.
 
 Licences were read from Hugging Face cards and the GitHub API. This is not legal advice.
