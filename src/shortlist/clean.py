@@ -9,27 +9,38 @@ _LANG = LanguageIdentifier.from_model_file(MODEL_FILE, norm_probs=True)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _SPELLED_EMAIL = re.compile(
     r"[\w.+-]+\s*[\[(]\s*at\s*[\])]\s*[\w-]+(?:\s*[\[(]\s*dot\s*[\])]\s*[\w-]+|\.[\w-]+)+", re.IGNORECASE)
-_MESSENGER = re.compile(r"\b(?:skype|telegram|whatsapp|viber|discord)(?:\s+id)?\s*:\s*\S+", re.IGNORECASE)
+_MESSENGER = re.compile(r"\b(?:skype|telegram|whatsapp|viber|discord)(?:[ \t]+id)?[ \t]*:[ \t]*\S+", re.IGNORECASE)
 _URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _DOMAIN = re.compile(
     r"(?<![\w.-])(?:[\w-]+\.)+(?:com|me|io|net|org|dev|app|info|xyz|ru|ua|co|uk|de|pl)(?![\w.-]*\w)(?:/\S*)?",
     re.IGNORECASE)
 _TECH_NAMES = {"asp.net", "ado.net", "vb.net", "ml.net", "socket.io", "java.io", "java.net", "system.io",
-               "system.net", "draw.io"}
+               "system.net", "draw.io",
+               "webdriver.io", "cypress.io", "salesforce.com", "monday.com", "coursera.org", "scrum.org",
+               "snov.io", "reply.io", "logz.io", "qase.io", "test.io", "utest.com", "hunter.io", "github.com",
+               "stepic.org"}
 _HANDLE = re.compile(r"(?<![\w@])@([A-Za-z_]\w{3,})")
 _ANNOTATIONS = {"Component", "Autowired", "Override", "Test", "Service", "Repository", "Controller",
                 "RestController", "Entity", "Bean", "Injectable", "Input", "Output", "NgModule", "Transactional",
                 "SpringBootApplication", "RequestMapping", "Configuration", "Deprecated", "Before", "After"}
 # 9 to 15 digits with up to two separator characters between neighbours.
 _PHONE = re.compile(r"(?<![\w])\+?\(?\d(?:[ \t\n\u00a0\u2009\u202f().\-\u2010-\u2015/]{0,2}\d){8,14}(?!\w)")
-_DATE = re.compile(r"(?:(?<!\d)(?:0?[1-9]|1[0-2])[ ./-])?(?<!\d)(?:19|20)\d\d(?!\d)")
+# dd.mm.yyyy, mm.yyyy, yyyy.mm or a bare year, with . / - or space between the parts.
+_DATE = re.compile(
+    r"(?<!\d)(?:(?:(?:0?[1-9]|[12]\d|3[01])[./-])?(?:0?[1-9]|1[0-2])[ ./-](?:19|20)\d\d"
+    r"|(?:19|20)\d\d(?:[./-](?:0[1-9]|1[0-2]))?)(?!\d)")
 _THOUSANDS = re.compile(r"\d{1,3}(?:[ \u00a0,.]000){2,}")
+
+
+def _digits(text: str) -> int:
+    return sum(c.isdigit() for c in text)
 
 
 def _phone(match: re.Match) -> str:
     found = match.group()
-    only_dates = not re.search(r"\d", _DATE.sub("", found))
-    if only_dates or _THOUSANDS.fullmatch(found):
+    # With the dates taken out, a date range keeps too few digits to be a phone number.
+    dated = not found.startswith("+") and _DATE.search(found) and _digits(_DATE.sub(" ", found)) < 9
+    if dated or _THOUSANDS.fullmatch(found):
         return found
     return " "
 

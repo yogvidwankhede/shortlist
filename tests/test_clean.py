@@ -71,3 +71,12 @@ def test_text_the_language_check_cannot_judge_is_counted():
     assert counts["short_unchecked"] == 1
     assert counts["mixed_language"] == 1
     assert {d.id for d in out.docs} == {"short", "tail"}
+
+
+@pytest.mark.parametrize("text", [
+    "01.02.2019-03.04.2021", "(01.02.2019-03.04", "2019.05-2021.08", "05.2019 (2.5 years)",
+    "05.2019-07.2021 (2", "03/2018-04/2020 (2", "webdriver.io, cypress.io, salesforce.com, monday.com",
+    "Viber:\n\n1) Support",
+])
+def test_scrub_keeps_real_world_date_shapes_and_tool_names(text):
+    assert scrub(text) == text
