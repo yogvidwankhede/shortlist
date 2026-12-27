@@ -10,7 +10,7 @@ from shortlist.data import candidates, docs_by_id, judge_pairs, sample_jobs, spl
 from shortlist.judge import MODEL, Judge
 from shortlist.rankers import load_dense
 
-REAL_JOBS = {"test": 120, "train": 120}
+REAL_JOBS = {"test": 120, "train": 60}
 SECOND_JUDGE_JOBS = 40
 
 
@@ -25,7 +25,7 @@ def main(argv: list[str]) -> None:
         print(f"{split}: {len(pool)} pairs", flush=True)
         rows = []
         for start in range(0, len(pool), 500):
-            rows += judge_pairs(judge, pool[start:start + 500], docs)
+            rows += judge_pairs(judge, pool[start:start + 500], docs, workers=2)
             print(f"{split}: {min(start + 500, len(pool))}/{len(pool)} invalid={judge.invalid}", flush=True)
         write_jsonl(Path("results/labels") / model.replace(":", "-") / f"{split}.jsonl", rows)
 
