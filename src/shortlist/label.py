@@ -12,6 +12,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
+from shortlist.load import read_jsonl
 from shortlist.schema import Doc, Pair
 
 LABELS = Path("data/labels")
@@ -88,7 +89,7 @@ def load_frozen(path: Path, docs: dict[str, Doc]) -> list[Pair]:
 
 
 def _read(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return read_jsonl(path)
 
 
 def label_cli(pairs: list[Pair], docs: dict[str, Doc], out: Path,

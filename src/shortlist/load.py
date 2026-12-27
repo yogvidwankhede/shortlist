@@ -7,6 +7,14 @@ from shortlist.schema import Corpus, Doc, Pair
 from shortlist.sources import Source, require_cleared
 
 
+def read_jsonl(path: Path) -> list[dict]:
+    """One row per "\\n". str.splitlines would also split on U+2028 and friends inside CV text."""
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
 def _rows(path: Path) -> Iterator[dict]:
     if path.is_dir():
         import pyarrow.parquet as pq

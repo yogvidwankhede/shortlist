@@ -7,7 +7,7 @@ from pathlib import Path
 
 from shortlist import synth
 from shortlist.clean import clean
-from shortlist.load import load
+from shortlist.load import load, read_jsonl
 from shortlist.pool import pool
 from shortlist.schema import Corpus, Doc, Pair
 from shortlist.sources import Source, UnclearedSource, load_registry, require_cleared
@@ -71,7 +71,7 @@ def build(registry: Path, out: Path, seed: int = 13, frozen: Path | None = None)
             unpaired += corpus.docs
     where = assign(docs, seed, paired)
     if frozen and Path(frozen).exists():
-        rows = [json.loads(line) for line in Path(frozen).read_text().splitlines()]
+        rows = read_jsonl(Path(frozen))
         moved = [r for r in rows if not where.get(r["job_id"]) == where.get(r["resume_id"]) == "test"]
         if moved:
             raise SystemExit(f"{len(moved)} frozen sample pairs are no longer in the test split, e.g. "

@@ -5,6 +5,7 @@ import krippendorff
 import pytest
 
 from shortlist.label import agreement, freeze, label_cli, load_frozen, main, sample
+from shortlist.load import read_jsonl
 from shortlist.schema import Doc, Pair
 
 
@@ -129,3 +130,10 @@ def test_a_short_sample_is_never_frozen(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="500"):
         main(["me"])
     assert not (tmp_path / "data" / "labels" / "sample.jsonl").exists()
+
+
+def test_text_containing_unicode_line_separators_is_read_intact(tmp_path):
+    path = tmp_path / "docs.jsonl"
+    doc = Doc(id="d", source="s", kind="resume", text="one\u2028two\u2029three\x85four")
+    path.write_text(doc.model_dump_json() + "\n")
+    assert read_jsonl(path) == [doc.model_dump()]
