@@ -89,7 +89,6 @@ def demo_corpus() -> dict[str, str]:
 
 def demo_app() -> FastAPI:
     corpus = demo_corpus()
-    dense = load_dense()
     texts = list(corpus.values())
-    dense.score("warm up", texts)
+    dense = load_dense(texts)
     return create_app(corpus, Hybrid([BM25(texts), dense]), load_cross_encoder())

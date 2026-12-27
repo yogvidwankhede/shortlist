@@ -112,22 +112,29 @@ class LambdaMART:
         return [float(x) for x in self.model.predict(np.array(self.features(job, resumes)))]
 
 
-def load_dense(model: str = DENSE_MODEL) -> Dense:
+def cached(encode: Callable, corpus: list[str]) -> Callable:
+    """Remember vectors for the corpus only; queries are encoded each time, so memory stays bounded."""
+    import numpy as np
+
+    keep = list(dict.fromkeys(corpus))
+    known = dict(zip(keep, encode(keep))) if keep else {}
+
+    def lookup(texts: list[str]):
+        missing = list(dict.fromkeys(t for t in texts if t not in known))
+        fresh = dict(zip(missing, encode(missing))) if missing else {}
+        return np.stack([known[t] if t in known else fresh[t] for t in texts])
+
+    return lookup
+
+
+def load_dense(corpus: list[str] = (), model: str = DENSE_MODEL) -> Dense:
     from sentence_transformers import SentenceTransformer
 
     encoder = SentenceTransformer(model)
-    cache: dict[str, object] = {}
-
     def encode(texts: list[str]):
-        import numpy as np
+        return encoder.encode(texts, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
 
-        missing = list(dict.fromkeys(t for t in texts if t not in cache))
-        if missing:
-            vectors = encoder.encode(missing, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
-            cache.update(zip(missing, vectors))
-        return np.stack([cache[t] for t in texts])
-
-    return Dense(encode)
+    return Dense(cached(encode, list(corpus)))
 
 
 def load_cross_encoder(model: str = CROSS_MODEL, name: str = "cross-encoder") -> CrossEncoder:

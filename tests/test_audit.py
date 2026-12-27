@@ -27,6 +27,19 @@ def test_variants_keep_the_content():
 
 
 def test_flip_delta_is_new_minus_old_with_an_interval():
-    old = {"name": {"per_job": {"a": 0.0, "b": 0.0}}}
-    new = {"name": {"per_job": {"a": 0.5, "b": 0.5}}}
-    assert flip_delta(old, new) == (0.5, 0.5, 0.5)
+    old = {"name": {"per_job": {"a": 0.0, "b": 0.0}}, "school": {"per_job": {"a": 0.5, "b": 0.5}}}
+    new = {"name": {"per_job": {"a": 0.5, "b": 0.5}}, "school": {"per_job": {"a": 0.0, "b": 0.0}}}
+    assert flip_delta(old, new) == {"name": (0.5, 0.5, 0.5), "school": (-0.5, -0.5, -0.5)}
+
+
+def test_direction_is_reported_per_name_and_against_a_control_name():
+    likes = _ranker(lambda r: -len(r.split("python")[1]) + (50 if "Name: Emily" in r else 0), "likes")
+    report = audit(likes, JOBS)
+    shifts = report["name"]["signed_shift"]
+    assert shifts["Emily Walsh"] > 0 and shifts["Greg Baker"] == 0
+    assert report["control"]["flip_rate"][0] == 0
+
+
+def test_masking_leaves_ordinary_sentences_that_start_with_those_words():
+    assert "Education platforms" in mask("Education platforms were my focus.\nName: X")
+    assert "X" not in mask("Education platforms were my focus.\nName: X")

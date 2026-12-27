@@ -1,6 +1,8 @@
 import json
 
-from shortlist.agent import BudgetExceeded, build_agent, run
+import pytest
+
+from shortlist.agent import BudgetExceeded, build_agent, run, supports
 
 CORPUS = {"a": "Skills used daily: python, sql.", "b": "Registered nurse.", "c": "I work with python."}
 
@@ -42,8 +44,6 @@ def test_a_claim_whose_quote_is_not_in_the_resume_is_rejected():
 
 
 def test_the_call_budget_stops_the_run():
-    import pytest
-
     with pytest.raises(BudgetExceeded):
         run(build_agent("m", ByTopic(), _search, CORPUS, max_calls=2), "job")
 
@@ -55,3 +55,12 @@ def test_an_unreadable_screening_reply_counts_against_nobody_silently():
 
     result = run(build_agent("m", chat, _search, CORPUS), "job")
     assert result["invalid"] >= 3 and result["draft"] is None
+
+
+@pytest.mark.parametrize("quote", ["e", "<x>", "I have no experience with python", "ten years"])
+def test_weak_or_negated_quotes_are_not_evidence(quote):
+    assert not supports(quote, "python", "Nurse. I have no experience with python. ten years on wards.")
+
+
+def test_a_quote_naming_the_skill_is_evidence():
+    assert supports("built services in Python", "python", "I built services in Python for a bank.")

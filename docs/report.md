@@ -26,7 +26,8 @@ Not run.
 
 ## Method
 
-- Candidates per job: BM25 top 20, plus 5 random, plus dense top 10; all judged.
-- Intervals in certificates: prediction-powered inference with a tuned weight (Angelopoulos et al. 2023); anytime-valid version from the asymptotic confidence sequence of Waudby-Smith et al. (2021). Related: PRECISE (arXiv 2601.18777), PPI for retrieval (arXiv 2407.02464).
+- Candidates per job: BM25 top 20 and 5 random from the data build, plus dense top 10 from every resume in the split.
+- Intervals: PPI++ with a tuned weight (Angelopoulos et al. 2023). Certificates use weight 1 and the betting confidence sequence of Waudby-Smith and Ramdas (2023) on the bounded correction. Related: PRECISE (arXiv 2601.18777), PPI for retrieval (arXiv 2407.02464).
 - Jobs to label next are drawn at random. Choosing them by judge disagreement would need reweighting to stay unbiased, and is not done.
+- No claim of novelty is made: a proper literature review has not been done.
 - LoRA settings were fixed before training; there is no development set with trusted labels.

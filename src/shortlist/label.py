@@ -2,6 +2,7 @@
 
     python -m shortlist.label NAME                 label the frozen 500 (resumable; q quits)
     python -m shortlist.label --pilot N NAME       pilot round N: 30 dev pairs, new ones each round
+    python -m shortlist.label --jobs NAME ID...    every judged pair of those jobs (for certificates)
     python -m shortlist.label --agreement A B      agreement between two labellers, overall and by source
 """
 import hashlib
@@ -17,6 +18,7 @@ from shortlist.schema import Doc, Pair
 
 LABELS = Path("data/labels")
 SAMPLE_SIZE = 500
+POOL = Path("results/labels/qwen3.5-4b/test.jsonl")
 PILOT_SIZE = 30
 USAGE = "usage: python -m shortlist.label NAME | --pilot N NAME | --agreement A B (NAME cannot be 'sample')"
 
@@ -173,6 +175,18 @@ def _label(split_name: str, frozen: Path, size: int, out: Path, exclude: set[tup
     label_cli(load_frozen(frozen, docs), docs, out, rubric=rubric)
 
 
+def _label_jobs(name: str, jobs: set[str]) -> None:
+    pool = read_jsonl(POOL)
+    pairs = [Pair(job_id=r["job_id"], resume_id=r["resume_id"]) for r in pool if r["job_id"] in jobs]
+    unknown = jobs - {p.job_id for p in pairs}
+    if unknown:
+        raise SystemExit(f"not in the judged pool: {', '.join(sorted(unknown))}")
+    random.Random(13).shuffle(pairs)
+    docs = {d["id"]: Doc(**d) for d in _read(Path("out/docs.jsonl"))}
+    rubric = hashlib.sha256(Path("docs/rubric.md").read_bytes()).hexdigest()[:8]
+    label_cli(pairs, docs, LABELS / f"jobs-{name}.jsonl", rubric=rubric)
+
+
 def main(argv: list[str]) -> None:
     if len(argv) == 3 and argv[0] == "--agreement":
         _agreement(argv[1], argv[2])
@@ -182,6 +196,8 @@ def main(argv: list[str]) -> None:
         earlier = {(r["job_id"], r["resume_id"]) for n in range(1, number)
                    for r in _read(LABELS / f"pilot-{n}.jsonl")}
         _label("dev", frozen, PILOT_SIZE, LABELS / f"pilot-{number}-{name}.jsonl", earlier)
+    elif len(argv) >= 3 and argv[0] == "--jobs":
+        _label_jobs(argv[1], set(argv[2:]))
     elif len(argv) == 1 and not argv[0].startswith("-") and argv[0] != "sample":
         _label("test", LABELS / "sample.jsonl", SAMPLE_SIZE, LABELS / f"{argv[0]}.jsonl", set())
     else:

@@ -26,7 +26,8 @@ SECOND_JUDGE_JOBS = 40
 def main(argv: list[str]) -> None:
     model = argv[0] if argv else MODEL
     jobs = REAL_JOBS if model == MODEL else {"test": SECOND_JUDGE_JOBS}
-    docs, dense, judge = docs_by_id(), load_dense(), Judge(model)
+    docs, judge = docs_by_id(), Judge(model)
+    dense = load_dense([d.text for d in docs.values() if d.kind == "resume"])
     for split, n in jobs.items():
         pairs = split_pairs(split)
         pool = candidates(sample_jobs(pairs, n), docs, [dense], split_resumes(split, docs))

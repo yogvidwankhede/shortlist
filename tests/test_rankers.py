@@ -1,6 +1,6 @@
 import numpy as np
 
-from shortlist.rankers import BM25, CrossEncoder, Dense, Hybrid, LambdaMART, rank
+from shortlist.rankers import BM25, CrossEncoder, Dense, Hybrid, LambdaMART, cached, rank
 
 JOB = "python search engineer"
 RESUMES = ["registered nurse in a hospital", "python engineer who built search", "java developer"]
@@ -32,3 +32,16 @@ def test_lambdamart_learns_from_graded_groups():
     base = [BM25(RESUMES), Dense(fake_encode)]
     model = LambdaMART(base).fit([(JOB, RESUMES, [0, 3, 1])] * 30)
     assert rank(model, JOB, RESUMES)[0] == 1
+
+
+def test_queries_and_unseen_texts_are_not_cached_forever():
+    calls = []
+
+    def encode(texts):
+        calls.extend(texts)
+        return fake_encode(texts)
+
+    dense = Dense(cached(encode, ["python engineer"]))
+    for _ in range(2):
+        dense.score("a new query", ["python engineer"])
+    assert calls.count("python engineer") == 1 and calls.count("a new query") == 2
