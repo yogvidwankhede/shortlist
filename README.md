@@ -6,7 +6,8 @@ Job-to-resume search and ranking with evaluation you can check. Work in progress
 uv sync
 make check   # lint and tests
 make data    # build docs, leak-free splits and docs/data-card.md
-uv run python -m shortlist.label YOUR_NAME          # grade pairs (resumable)
+uv run python -m shortlist.label --pilot 1 NAME     # 30 practice pairs; revise docs/rubric.md, then pilot 2
+uv run python -m shortlist.label YOUR_NAME          # grade the frozen 500 (resumable)
 uv run python -m shortlist.label --agreement A B    # agreement between two labellers
 ```
 

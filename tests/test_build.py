@@ -1,5 +1,6 @@
 import json
 
+import pytest
 import yaml
 
 from shortlist.build import build
@@ -40,3 +41,15 @@ def test_unpaired_sources_get_pooled_pairs_and_missing_ones_are_reported(tmp_pat
     pairs = [json.loads(x) for x in (tmp_path / "out" / "train.jsonl").read_text().splitlines()]
     assert any(p["job_id"].startswith("jobs:") and p["resume_id"].startswith("cvs:") for p in pairs)
     assert "@x.com" not in (tmp_path / "out" / "docs.jsonl").read_text()
+
+
+def test_build_fails_if_a_frozen_sample_pair_left_the_test_split(tmp_path, mini):
+    reg = _registry(tmp_path, mini)
+    build(reg, tmp_path / "out")
+    line = (tmp_path / "out" / "train.jsonl").read_text().splitlines()[0]
+    frozen = tmp_path / "sample.jsonl"
+    frozen.write_text(line + "\n")
+    with pytest.raises(SystemExit, match="test split"):
+        build(reg, tmp_path / "out", frozen=frozen)
+    frozen.write_text((tmp_path / "out" / "test.jsonl").read_text())
+    build(reg, tmp_path / "out", frozen=frozen)

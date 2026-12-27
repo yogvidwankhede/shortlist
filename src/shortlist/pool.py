@@ -37,7 +37,10 @@ def pool(docs: list[Doc], top_k: int = 20, n_random: int = 5, seed: int = 13) ->
             for i, tf in postings:
                 scores[i] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * lengths[i] / avg))
         top = nsmallest(top_k, scores, key=lambda i: (-scores[i], i))
-        rest = [i for i in range(n) if i not in set(top)]
-        chosen = top + rng.sample(rest, min(n_random, len(rest)))
-        pairs += [Pair(job_id=job.id, resume_id=resumes[i].id) for i in sorted(chosen)]
+        taken = set(top)
+        rest = [i for i in range(n) if i not in taken]
+        extra = rng.sample(rest, min(n_random, len(rest)))
+        odds = {i: ("bm25", 1.0) for i in top} | {i: ("random", len(extra) / len(rest)) for i in extra}
+        pairs += [Pair(job_id=job.id, resume_id=resumes[i].id, origin=odds[i][0], prob=odds[i][1])
+                  for i in sorted(odds)]
     return pairs

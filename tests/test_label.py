@@ -4,7 +4,7 @@ from collections import Counter
 import krippendorff
 import pytest
 
-from shortlist.label import agreement, label_cli, main, sample
+from shortlist.label import agreement, freeze, label_cli, load_frozen, main, sample
 from shortlist.schema import Doc, Pair
 
 
@@ -28,23 +28,81 @@ def test_agreement_refuses_unequal_lengths():
         agreement([1, 2], [1])
 
 
-def _data():
+def _data(real_jobs=60):
     docs, pairs = {}, []
-    for source, grades in (("djinni", [None] * 400), ("synthetic", [0, 1, 2, 3] * 100)):
-        docs[f"{source}:j"] = Doc(id=f"{source}:j", source=source, kind="job", text=f"{source} job")
-        for i, grade in enumerate(grades):
-            rid = f"{source}:r{i}"
-            docs[rid] = Doc(id=rid, source=source, kind="resume", text=f"resume number {i}")
-            pairs.append(Pair(job_id=f"{source}:j", resume_id=rid, grade=grade))
+
+    def add(job, rid, source, **pair):
+        docs.setdefault(job, Doc(id=job, source=source, kind="job", text=f"job {job}"))
+        docs[rid] = Doc(id=rid, source=source, kind="resume", text=f"resume text {len(docs)}")
+        pairs.append(Pair(job_id=job, resume_id=rid, **pair))
+
+    for j in range(real_jobs):
+        for i in range(20):
+            add(f"djinni:j{j}", f"djinni:r{j}-{i}", "djinni", origin="bm25", prob=1.0)
+        for i in range(5):
+            add(f"djinni:j{j}", f"djinni:x{j}-{i}", "djinni", origin="random", prob=0.01)
+    for j in range(60):
+        for grade in (0, 1, 2, 3):
+            add(f"synthetic:j{j}", f"synthetic:r{j}-{grade}", "synthetic", grade=grade)
     return pairs, docs
 
 
-def test_sample_is_deterministic_unique_and_balanced_by_source():
+def test_sample_takes_ten_per_real_job_and_a_small_synthetic_check():
     pairs, docs = _data()
     out = sample(pairs, docs, n=500)
     assert out == sample(pairs, docs, n=500)
     assert len({(p.job_id, p.resume_id) for p in out}) == 500
-    assert Counter(docs[p.resume_id].source for p in out) == {"djinni": 250, "synthetic": 250}
+    real = [p for p in out if docs[p.resume_id].source == "djinni"]
+    assert len(real) == 450
+    assert set(Counter(p.job_id for p in real).values()) == {10}
+    assert set(Counter((p.job_id, p.origin) for p in real).values()) == {5}
+
+
+def test_sample_records_each_pairs_inclusion_probability():
+    pairs, docs = _data()
+    out = sample(pairs, docs, n=500)
+    prob = {p.origin: p.prob for p in out if p.origin != "source"}
+    assert prob["bm25"] == pytest.approx(1.0 * 45 / 60 * 5 / 20)
+    assert prob["random"] == pytest.approx(0.01 * 45 / 60 * 5 / 5)
+
+
+def test_labels_are_tied_to_the_graded_text(tmp_path):
+    pairs, docs = _data()
+    frozen = tmp_path / "sample.jsonl"
+    freeze(frozen, pairs[:3], docs)
+    assert [p.resume_id for p in load_frozen(frozen, docs)] == [p.resume_id for p in pairs[:3]]
+    rid = pairs[1].resume_id
+    docs[rid] = docs[rid].model_copy(update={"text": "changed"})
+    with pytest.raises(SystemExit, match="changed"):
+        load_frozen(frozen, docs)
+    del docs[rid]
+    with pytest.raises(SystemExit, match="missing"):
+        load_frozen(frozen, docs)
+
+
+def test_pilot_rounds_use_dev_pairs_and_never_repeat(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    pairs, docs = _data()
+    (tmp_path / "out").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "rubric.md").write_text("v1")
+    (tmp_path / "out" / "docs.jsonl").write_text("".join(d.model_dump_json() + "\n" for d in docs.values()))
+    (tmp_path / "out" / "dev.jsonl").write_text("".join(p.model_dump_json() + "\n" for p in pairs))
+    monkeypatch.setattr("builtins.input", lambda: "1")
+    main(["--pilot", "1", "me"])
+    main(["--pilot", "2", "me"])
+    rows = [json.loads(x) for n in (1, 2)
+            for x in (tmp_path / "data" / "labels" / f"pilot-{n}-me.jsonl").read_text().splitlines()]
+    assert len(rows) == 60 and len({r["resume_id"] for r in rows}) == 60
+    assert all(r["rubric"] for r in rows)
+
+
+@pytest.mark.parametrize("argv", [[], ["sample"], ["--agreement", "a"], ["--agreement", "typo", "other"]])
+def test_bad_arguments_explain_themselves(tmp_path, monkeypatch, argv):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as stop:
+        main(argv)
+    assert isinstance(stop.value.code, str) and stop.value.code
 
 
 def test_labelling_hides_the_grade_and_resumes_where_it_stopped(tmp_path):

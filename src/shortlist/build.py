@@ -50,7 +50,7 @@ def _card(stats: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def build(registry: Path, out: Path, seed: int = 13) -> dict:
+def build(registry: Path, out: Path, seed: int = 13, frozen: Path | None = None) -> dict:
     sources: dict[str, int | str] = {}
     dropped: Counter = Counter()
     docs: list[Doc] = []
@@ -69,6 +69,12 @@ def build(registry: Path, out: Path, seed: int = 13) -> dict:
         if not raw.pairs:
             unpaired += corpus.docs
     where = assign(docs, seed, paired)
+    if frozen and Path(frozen).exists():
+        rows = [json.loads(line) for line in Path(frozen).read_text().splitlines()]
+        moved = [r for r in rows if not where.get(r["job_id"]) == where.get(r["resume_id"]) == "test"]
+        if moved:
+            raise SystemExit(f"{len(moved)} frozen sample pairs are no longer in the test split, e.g. "
+                             f"{moved[0]['job_id']} / {moved[0]['resume_id']}. Sources or sampling changed.")
     parts = partition(paired, where)
     discarded = len(paired) - sum(map(len, parts.values()))
     for split_name in parts:
@@ -89,4 +95,5 @@ def build(registry: Path, out: Path, seed: int = 13) -> dict:
 
 
 if __name__ == "__main__":
-    print(json.dumps(build(Path(sys.argv[1]), Path(sys.argv[2])), indent=2))
+    print(json.dumps(build(Path(sys.argv[1]), Path(sys.argv[2]), frozen=Path("data/labels/sample.jsonl")),
+                     indent=2))

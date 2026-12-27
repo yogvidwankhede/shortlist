@@ -1,47 +1,90 @@
 """Blind human labelling of job-resume pairs, and agreement between two labellers.
 
-    python -m shortlist.label NAME                 label (resumable; q quits)
-    python -m shortlist.label --agreement A B      agreement between two labellers
+    python -m shortlist.label NAME                 label the frozen 500 (resumable; q quits)
+    python -m shortlist.label --pilot N NAME       pilot round N: 30 dev pairs, new ones each round
+    python -m shortlist.label --agreement A B      agreement between two labellers, overall and by source
 """
+import hashlib
 import json
 import random
 import sys
 from collections import defaultdict
 from collections.abc import Callable
-from itertools import cycle
 from pathlib import Path
 
 from shortlist.schema import Doc, Pair
 
 LABELS = Path("data/labels")
 SAMPLE_SIZE = 500
+PILOT_SIZE = 30
+USAGE = "usage: python -m shortlist.label NAME | --pilot N NAME | --agreement A B (NAME cannot be 'sample')"
 
 
-def sample(pairs: list[Pair], docs: dict[str, Doc], n: int = 500, seed: int = 13) -> list[Pair]:
-    """Take turns between sources, and between grades within a source, until n pairs are drawn."""
-    rng = random.Random(seed)
-    strata: dict[str, dict[str, list[Pair]]] = defaultdict(lambda: defaultdict(list))
+def _by_job(pairs: list[Pair]) -> dict[str, list[Pair]]:
+    jobs: dict[str, list[Pair]] = defaultdict(list)
     for pair in sorted(pairs, key=lambda p: (p.job_id, p.resume_id)):
-        strata[docs[pair.resume_id].source][str(pair.grade)].append(pair)
-    queues = {}
-    for source, grades in sorted(strata.items()):
-        piles = [grades[g] for g in sorted(grades)]
-        for pile in piles:
-            rng.shuffle(pile)
-        queue = []
-        for pile in cycle(piles):
-            if not any(piles):
-                break
-            if pile:
-                queue.append(pile.pop())
-        queues[source] = queue[::-1]
+        jobs[pair.job_id].append(pair)
+    return jobs
+
+
+def sample(pairs: list[Pair], docs: dict[str, Doc], n: int = SAMPLE_SIZE, seed: int = 13,
+           per_job: int = 10, check: int = 50) -> list[Pair]:
+    """Real-text jobs with `per_job` resumes each (half BM25 matches, half random), plus `check`
+    synthetic pairs. Each returned pair carries its probability of being in the sample."""
+    rng = random.Random(seed)
+    synthetic = [p for p in pairs if docs[p.resume_id].source == "synthetic"]
+    real = [p for p in pairs if docs[p.resume_id].source != "synthetic"]
     out: list[Pair] = []
-    while len(out) < n and any(queues.values()):
-        for queue in queues.values():
-            if queue and len(out) < n:
-                out.append(queue.pop())
+
+    jobs = {j: c for j, c in _by_job(real).items() if len(c) >= per_job}
+    wanted = min((n - check) // per_job, len(jobs))
+    for job in rng.sample(sorted(jobs), wanted):
+        top = [p for p in jobs[job] if p.origin != "random"]
+        other = [p for p in jobs[job] if p.origin == "random"]
+        take_other = min(per_job // 2, len(other))
+        take_top = min(per_job - take_other, len(top))
+        take_other = min(per_job - take_top, len(other))
+        for group, k in ((top, take_top), (other, take_other)):
+            out += [p.model_copy(update={"prob": p.prob * wanted / len(jobs) * k / len(group)})
+                    for p in rng.sample(group, k)]
+
+    checks = _by_job(synthetic)
+    order = rng.sample(sorted(checks), len(checks))
+    picked: list[Pair] = []
+    used = 0
+    for job in order:
+        if len(picked) >= check:
+            break
+        picked += checks[job]
+        used += 1
+    out += [p.model_copy(update={"prob": used / len(checks)}) for p in picked[:check]]
     rng.shuffle(out)
-    return out
+    return out[:n]
+
+
+def _hash(pair: Pair, docs: dict[str, Doc]) -> str:
+    text = docs[pair.job_id].text + "\0" + docs[pair.resume_id].text
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def freeze(path: Path, pairs: list[Pair], docs: dict[str, Doc]) -> None:
+    """Write the chosen pairs with a hash of their text, so grades can never attach to other text."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps({
+        "job_id": p.job_id, "resume_id": p.resume_id, "sha": _hash(p, docs),
+        "source": docs[p.resume_id].source, "origin": p.origin, "prob": p.prob}) + "\n" for p in pairs))
+
+
+def load_frozen(path: Path, docs: dict[str, Doc]) -> list[Pair]:
+    pairs = []
+    for row in _read(path):
+        pair = Pair(job_id=row["job_id"], resume_id=row["resume_id"], origin=row["origin"], prob=row["prob"])
+        if pair.job_id not in docs or pair.resume_id not in docs:
+            raise SystemExit(f"{path}: a sampled document is missing from the build: {pair.resume_id}")
+        if _hash(pair, docs) != row["sha"]:
+            raise SystemExit(f"{path}: the text of {pair.resume_id} or its job changed since sampling")
+        pairs.append(pair)
+    return pairs
 
 
 def _read(path: Path) -> list[dict]:
@@ -49,7 +92,9 @@ def _read(path: Path) -> list[dict]:
 
 
 def label_cli(pairs: list[Pair], docs: dict[str, Doc], out: Path,
-              ask: Callable[[], str] = input, show: Callable[[str], None] = print) -> None:
+              ask: Callable[[], str] | None = None, show: Callable[[str], None] = print,
+              rubric: str = "") -> None:
+    ask = ask or input
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {(r["job_id"], r["resume_id"]) for r in _read(out)}
     for number, pair in enumerate(pairs, start=1):
@@ -65,7 +110,7 @@ def label_cli(pairs: list[Pair], docs: dict[str, Doc], out: Path,
             if answer in {"0", "1", "2", "3"}:
                 break
         with out.open("a") as f:
-            row = {"job_id": pair.job_id, "resume_id": pair.resume_id, "grade": int(answer)}
+            row = {"job_id": pair.job_id, "resume_id": pair.resume_id, "grade": int(answer), "rubric": rubric}
             f.write(json.dumps(row) + "\n")
 
 
@@ -94,25 +139,52 @@ def agreement(a: list[int], b: list[int]) -> float | None:
     return 1 - (n - 1) * sum(c * distance(i, k) for (i, k), c in observed.items()) / expected
 
 
-def main(argv: list[str]) -> None:
-    if argv[:1] == ["--agreement"]:
-        first, second = ({(r["job_id"], r["resume_id"]): r["grade"] for r in _read(LABELS / f"{name}.jsonl")}
-                         for name in argv[1:3])
-        shared = sorted(first.keys() & second.keys())
-        alpha = agreement([first[k] for k in shared], [second[k] for k in shared])
-        print(f"{len(shared)} shared pairs, alpha = {'undefined' if alpha is None else round(alpha, 4)}")
-        return
+def _agreement(first: str, second: str) -> None:
+    a, b = ({(r["job_id"], r["resume_id"]): r["grade"] for r in _read(LABELS / f"{name}.jsonl")}
+            for name in (first, second))
+    shared = sorted(a.keys() & b.keys())
+    if not shared:
+        raise SystemExit(f"no pairs graded by both '{first}' and '{second}'; check the names")
+    source = {(r["job_id"], r["resume_id"]): r["source"]
+              for f in sorted(LABELS.glob("*.jsonl")) for r in _read(f) if "source" in r}
+    groups = {"all": shared}
+    for key in shared:
+        groups.setdefault(source.get(key, "unknown"), []).append(key)
+    for name, keys in groups.items():
+        alpha = agreement([a[k] for k in keys], [b[k] for k in keys])
+        print(f"{name}: {len(keys)} shared pairs, alpha = {'undefined' if alpha is None else round(alpha, 4)}")
+
+
+def _label(split_name: str, frozen: Path, size: int, out: Path, exclude: set[tuple[str, str]]) -> None:
     docs = {d["id"]: Doc(**d) for d in _read(Path("out/docs.jsonl"))}
-    frozen = LABELS / "sample.jsonl"
     if not frozen.exists():
-        pairs = sample([Pair(**p) for p in _read(Path("out/test.jsonl"))], docs, SAMPLE_SIZE)
-        if len(pairs) < SAMPLE_SIZE:
-            raise SystemExit(f"only {len(pairs)} test pairs; need {SAMPLE_SIZE}. Add the missing sources, "
-                             "run `make data`, then label. The sample is frozen once written.")
-        frozen.parent.mkdir(parents=True, exist_ok=True)
-        frozen.write_text("".join(json.dumps({"job_id": p.job_id, "resume_id": p.resume_id}) + "\n"
-                                  for p in pairs))
-    label_cli([Pair(**p) for p in _read(frozen)], docs, LABELS / f"{argv[0]}.jsonl")
+        candidates = [Pair(**p) for p in _read(Path(f"out/{split_name}.jsonl"))]
+        candidates = [p for p in candidates if (p.job_id, p.resume_id) not in exclude]
+        if size == SAMPLE_SIZE:
+            pairs = sample(candidates, docs, size)
+        else:
+            pairs = sample(candidates, docs, size, seed=size, per_job=5, check=5)
+        if len(pairs) < size:
+            raise SystemExit(f"only {len(pairs)} usable {split_name} pairs; need {size}. Add the missing "
+                             "sources, run `make data`, then label. The sample is frozen once written.")
+        freeze(frozen, pairs, docs)
+    rubric = hashlib.sha256(Path("docs/rubric.md").read_bytes()).hexdigest()[:8]
+    label_cli(load_frozen(frozen, docs), docs, out, rubric=rubric)
+
+
+def main(argv: list[str]) -> None:
+    if len(argv) == 3 and argv[0] == "--agreement":
+        _agreement(argv[1], argv[2])
+    elif len(argv) == 3 and argv[0] == "--pilot" and argv[1].isdigit():
+        number, name = int(argv[1]), argv[2]
+        frozen = LABELS / f"pilot-{number}.jsonl"
+        earlier = {(r["job_id"], r["resume_id"]) for n in range(1, number)
+                   for r in _read(LABELS / f"pilot-{n}.jsonl")}
+        _label("dev", frozen, PILOT_SIZE, LABELS / f"pilot-{number}-{name}.jsonl", earlier)
+    elif len(argv) == 1 and not argv[0].startswith("-") and argv[0] != "sample":
+        _label("test", LABELS / "sample.jsonl", SAMPLE_SIZE, LABELS / f"{argv[0]}.jsonl", set())
+    else:
+        raise SystemExit(USAGE)
 
 
 if __name__ == "__main__":
