@@ -1,5 +1,6 @@
 """Near-duplicate clustering and splits in which no job or resume cluster crosses over."""
 import hashlib
+from collections import Counter
 
 from datasketch import MinHash, MinHashLSH
 
@@ -40,14 +41,38 @@ def _bucket(cluster_id: str, seed: int) -> str:
     return "train" if x < 0.70 else "dev" if x < 0.85 else "test"
 
 
-def assign(docs: list[Doc], seed: int = 13) -> dict[str, str]:
-    return {doc_id: _bucket(c, seed) for doc_id, c in cluster(docs).items()}
+def _group(clusters: dict[str, str], pairs: list[Pair], largest: float = 0.05) -> dict[str, str]:
+    """Merge clusters linked by pairs, unless that chains more than `largest` of all docs together."""
+    parent: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        while parent.setdefault(x, x) != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for pair in pairs:
+        a, b = sorted((find(clusters[pair.job_id]), find(clusters[pair.resume_id])))
+        parent[b] = a
+    grouped = {doc_id: find(c) for doc_id, c in clusters.items()}
+    if grouped and max(Counter(grouped.values()).values()) > largest * len(grouped):
+        return clusters
+    return grouped
 
 
-def split(corpus: Corpus, seed: int = 13) -> dict[str, list[Pair]]:
-    where = assign(corpus.docs, seed)
+def assign(docs: list[Doc], seed: int = 13, pairs: list[Pair] = ()) -> dict[str, str]:
+    groups = _group(cluster(docs), list(pairs))
+    return {doc_id: _bucket(g, seed) for doc_id, g in groups.items()}
+
+
+def partition(pairs: list[Pair], where: dict[str, str]) -> dict[str, list[Pair]]:
+    """Keep a pair only when both of its documents landed in the same split."""
     parts: dict[str, list[Pair]] = {"train": [], "dev": [], "test": []}
-    for pair in sorted(corpus.pairs, key=lambda p: (p.job_id, p.resume_id)):
+    for pair in sorted(pairs, key=lambda p: (p.job_id, p.resume_id)):
         if where[pair.job_id] == where[pair.resume_id]:
             parts[where[pair.job_id]].append(pair)
     return parts
+
+
+def split(corpus: Corpus, seed: int = 13) -> dict[str, list[Pair]]:
+    return partition(corpus.pairs, assign(corpus.docs, seed, corpus.pairs))

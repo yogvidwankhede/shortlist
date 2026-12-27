@@ -20,6 +20,9 @@ class Source(BaseModel):
     path: str
     columns: dict[str, str]
     grade_map: dict[str, int] | None = None
+    sample: int | None = None
+    generator: str | None = None
+    generator_jobs: int = 300
 
 
 def load_registry(path: Path) -> dict[str, Source]:
