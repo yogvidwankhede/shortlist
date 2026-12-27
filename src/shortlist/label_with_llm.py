@@ -10,7 +10,7 @@ from shortlist.data import candidates, docs_by_id, judge_pairs, sample_jobs, spl
 from shortlist.judge import MODEL, Judge
 from shortlist.rankers import load_dense
 
-REAL_JOBS = {"test": 250, "train": 300}
+REAL_JOBS = {"test": 120, "train": 120}
 SECOND_JUDGE_JOBS = 40
 
 

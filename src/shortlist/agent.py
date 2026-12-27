@@ -65,7 +65,7 @@ def _flat(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
 
-def build_agent(model: str, chat: Callable = ollama, search: Callable = None, corpus: dict = None,
+def build_agent(model: str, chat: Callable = ollama, search: Callable | None = None, corpus: dict | None = None,
                 k: int = 5, max_calls: int = 12, max_tokens: int = 30_000):
     """`search(job_text, k)` returns resume ids; `corpus` maps id to text."""
 
