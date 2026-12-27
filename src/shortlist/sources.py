@@ -19,6 +19,7 @@ class Source(BaseModel):
     provenance: str
     path: str
     columns: dict[str, str]
+    grade_map: dict[str, int] | None = None
 
 
 def load_registry(path: Path) -> dict[str, Source]:

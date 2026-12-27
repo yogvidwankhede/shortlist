@@ -3,7 +3,13 @@ name = "shortlist"
 version = "0.1.0"
 description = "Job-to-resume search and ranking with trustworthy evaluation"
 requires-python = ">=3.11"
-dependencies = ["pydantic>=2", "pyyaml", "datasketch", "py3langid"]
+dependencies = [
+    "pydantic>=2",
+    "pyyaml",
+    "datasketch",
+    "py3langid",
+    "pyarrow>=27.0.0",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
