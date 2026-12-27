@@ -1,0 +1,20 @@
+from shortlist.report import render
+
+RESULTS = {
+    "ranking": {"sets": {"real_jobs_judge_labels": {
+        "rankers": {"bm25": {"ndcg": [0.512, 0.48, 0.55], "jobs": 120}}, "mrr": {"bm25": 0.7},
+        "steps": [{"old": "bm25", "new": "dense", "diff": [0.031, 0.01, 0.05], "mde": 0.02, "ships": True}]}},
+        "retrieval": {"bm25": {"recall": [0.4, 0.3, 0.5], "unjudged": 0.0, "jobs": 100}}, "corpus": 2000,
+        "train_pairs": 10, "test_pairs": 20, "second_judge": {}},
+}
+
+
+def test_the_report_states_the_numbers_it_was_given():
+    text = render(RESULTS)
+    assert "0.512 [0.480, 0.550]" in text
+    assert "bm25 → dense" in text and "+0.031 [+0.010, +0.050]" in text
+    assert "no human labels" in text.lower()
+
+
+def test_missing_stages_are_said_to_be_missing():
+    assert "Not run" in render({})
