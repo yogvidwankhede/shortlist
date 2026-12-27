@@ -19,3 +19,23 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check
       - run: uv run pytest -q
+      - name: Report matches results
+        run: uv run python -m shortlist.report --check
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t shortlist .
+      - name: Container answers a search with no network access
+        run: |
+          docker run -d --name demo --network none shortlist
+          for i in $(seq 60); do docker exec demo python -c "import urllib.request as u; u.urlopen('http://localhost:8080/healthz')" 2>/dev/null && break; sleep 5; done
+          docker exec demo python -c "import json,urllib.request as u; r=u.urlopen(u.Request('http://localhost:8080/search', json.dumps({'job':'python engineer'}).encode(), {'content-type':'application/json'})); assert json.load(r)['results']"
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform -chdir=infra init -backend=false
+      - run: terraform -chdir=infra validate
+      - run: terraform -chdir=infra fmt -check
