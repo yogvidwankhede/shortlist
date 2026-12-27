@@ -40,11 +40,9 @@ packages = ["src/shortlist"]
 line-length = 110
 
 [tool.uv.sources]
-rubricon = { git = "https://github.com/yogvidwankhede/rubricon", rev = "v0.5.1" }
-
-# CPU builds of torch on Linux: the service needs no GPU and the CUDA wheels are several gigabytes.
-[tool.uv.sources]
+# CPU torch on Linux: the service needs no GPU and the CUDA wheels are several gigabytes.
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+rubricon = { git = "https://github.com/yogvidwankhede/rubricon", rev = "v0.5.1" }
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
