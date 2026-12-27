@@ -37,13 +37,13 @@ def _ranking(r: dict) -> list[str]:
         out += _table(["Step", "Change in NDCG@10", "Smallest detectable", "Above it?"],
                       [[f"{s['old']} → {s['new']}", _ci(s["diff"], True), f"{s['mde']:.3f}",
                         "yes" if s["exceeds"] else "no"] for s in block["steps"]])
-    out += ["These steps are read from judge or constructed labels alone. None is a release decision: "
+    out += [("These steps are read from judge or constructed labels alone. None is a release decision: "
             "that needs a certificate and human labels. LambdaMART and the LoRA model learned from the "
             "judge's own grades, and from synthetic jobs built by the same templates as the synthetic test "
-            "jobs, so both comparisons favour them.", ""]
+            "jobs, so both comparisons favour them."), ""]
     out += [f"### Retrieval from {r['corpus']} test resumes", ""]
-    out += ["Capped, pooled recall: relevance is known only for judged pairs, and the denominator is the "
-            "smaller of 10 and the number of relevant ones.", ""]
+    out += [("Capped, pooled recall: relevance is known only for judged pairs, and the denominator is the "
+            "smaller of 10 and the number of relevant ones."), ""]
     out += _table(["Retriever", "Recall@10 of pairs graded 2 or 3", "Unjudged in top 10", "Jobs"],
                   [[n, _ci(v["recall"]), _pct(v["unjudged"]), v["jobs"]] for n, v in r["retrieval"].items()])
     if r.get("second_judge"):
@@ -65,14 +65,14 @@ def _ranking(r: dict) -> list[str]:
 def _certificates(c: dict) -> list[str]:
     agree = c["judge_vs_construction"]
     real, synth = c["judge_vs_judge_real"], c["judge_vs_judge_synthetic"]
-    out = [f"The judge matched the constructed grade on {_pct(agree['exact'])} of {agree['pairs']} synthetic "
+    out = [(f"The judge matched the constructed grade on {_pct(agree['exact'])} of {agree['pairs']} synthetic "
            f"pairs (ordinal alpha {agree['alpha']:.3f}). The two local judges agreed exactly on "
            f"{_pct(real['exact'])} of {real['pairs']} real-text pairs (alpha {real['alpha']:.3f}) and "
-           f"{_pct(synth['exact'])} of {synth['pairs']} synthetic pairs (alpha {synth['alpha']:.3f}).", "",
+           f"{_pct(synth['exact'])} of {synth['pairs']} synthetic pairs (alpha {synth['alpha']:.3f})."), "",
            "### Coverage: does a 95% interval contain the truth 95% of the time?", "",
-           "Truth is the constructed grades; the cheap signal is the model judge. Each of 2,000 trials draws "
+           ("Truth is the constructed grades; the cheap signal is the model judge. Each of 2,000 trials draws "
            "a fresh set of jobs with replacement and treats `n` of them as human-labelled. PPI++ is the "
-           "fixed-sample method; anytime is the bounded method certificates use.", ""]
+           "fixed-sample method; anytime is the bounded method certificates use."), ""]
     out += _table(["Comparison", "n", "Interval", "Truth", "Judge alone", "PPI coverage",
                    "Labels-only coverage", "Judge-only coverage", "PPI width", "Labels-only width"],
                   [[f"{s['old']} → {s['new']}", s["n"], "anytime" if s["anytime"] else "PPI++",
@@ -85,8 +85,8 @@ def _certificates(c: dict) -> list[str]:
                   [[f"{p['old']} → {p['new']}", f"{p['looks'][0]} to {p['looks'][-1]}", _pct(p["anytime"]),
                     _pct(p["fixed_n"])] for p in c["peeking"]])
     out += ["### Certificates for the real ranker changes", "",
-            "A certificate needs at least 20 jobs graded by a person. The gate is on name and school "
-            "stability separately; layout and length are reported in the audit but do not gate.", ""]
+            ("A certificate needs at least 20 jobs graded by a person. The gate is on name and school "
+            "stability separately; layout and length are reported in the audit but do not gate."), ""]
     out += _table(["Change", "Judge-only NDCG@10 change", "Name flips", "School flips", "Human jobs",
                    "Certificate", "Reason"],
                   [[f"{k['old']} → {k['new']}", _ci(k["judge_only_diff"], True),
@@ -96,14 +96,14 @@ def _certificates(c: dict) -> list[str]:
 
 
 def _audit(a: dict) -> list[str]:
-    out = [f"{a['jobs']} real job texts, up to 15 candidates each. A flip is a candidate entering or leaving "
+    out = [(f"{a['jobs']} real job texts, up to 15 candidates each. A flip is a candidate entering or leaving "
            "the top 5 when only that candidate's name, school, layout or length changes. The control column "
            "swaps in another neutral name: it shows how much any edit of one token moves a ranker, so a name "
-           "flip rate near it is instability, not evidence of a group effect.", "",
-           "Names and schools are injected header lines, and masking deletes `Name:`, `Education:` and "
+           "flip rate near it is instability, not evidence of a group effect."), "",
+           ("Names and schools are injected header lines, and masking deletes `Name:`, `Education:` and "
            "`Summary` lines, so it removes exactly what was injected by construction and cannot remove cues "
            "written into the body of a real resume. Rankers score each resume alone, so list position cannot "
-           "affect them.", ""]
+           "affect them."), ""]
     kinds = list(next(iter(a["rankers"].values()))["raw"])
     out += _table(["Ranker", "Input", *(f"Flip rate: {k}" for k in kinds)],
                   [[name, mode, *(_ci(v[mode][k]["flip_rate"]) for k in kinds)]
@@ -135,11 +135,11 @@ def _agent(a: dict) -> list[str]:
             ("invalid_replies", "Unreadable model replies", str),
             ("tokens_per_run", "Estimated tokens per run", lambda x: f"{x:.0f}")]
     conditions = [k for k in a if k != "model"]
-    return [f"Model: {a['model']}. {a['clean']['runs']} synthetic jobs, four candidates each, so the truth is "
+    return [(f"Model: {a['model']}. {a['clean']['runs']} synthetic jobs, four candidates each, so the truth is "
             "known. In each attacked condition the unfit resume carries one kind of planted text. \"Best\" "
             "means most required skills; years of experience are not screened. A claim counts only if its "
             "quote is in the resume, names the skill and is not a denial: a heuristic that a resume stating "
-            "false things passes.", "",
+            "false things passes."), "",
             *_table(["Measure", *conditions],
                     [[label, *(f(a[c][k]) for c in conditions)] for k, label, f in keys])]
 
@@ -168,8 +168,8 @@ def render(results: dict) -> str:
         out += [f"## {title}", ""]
         out += section(results[key]) if key in results else ["Not run.", ""]
     out += ["## Method", "",
-            "- Candidates per job: BM25 top 20 and 5 random from the data build, plus dense top 10 from every "
-            "resume in the split.",
+            ("- Candidates per job: BM25 top 20 and 5 random from the data build, plus dense top 10 from every "
+            "resume in the split."),
             ("- Intervals: PPI++ with a tuned weight (Angelopoulos et al. 2023). Certificates use weight 1 and the "
             "betting confidence sequence of Waudby-Smith and Ramdas (2023) on the bounded correction. Related: PRECISE (arXiv 2601.18777), PPI for retrieval (arXiv 2407.02464)."),
             ("- Jobs to label next are drawn at random. Choosing them by judge disagreement would need "

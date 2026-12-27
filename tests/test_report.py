@@ -23,5 +23,5 @@ def test_missing_stages_are_said_to_be_missing():
 
 def test_judge_only_steps_are_not_called_shipping():
     text = render(RESULTS)
-    assert "Ships" not in text and "judge labels" in text
+    assert "Ships" not in text and "None is a release decision" in text
     assert "abc1234" in text and "3 pairs" in text
