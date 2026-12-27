@@ -60,20 +60,27 @@ def scrub(text: str) -> str:
     return scrub_counted(text)[0]
 
 
-def _is_english(text: str) -> bool:
+def _language(text: str) -> str:
+    """"english", "other", "short_unchecked" (script check only) or "mixed_language" (kept, flagged)."""
     letters = [c for c in text if c.isalpha()]
-    if not letters:
-        return False
-    if sum(c.isascii() for c in letters) / len(letters) < 0.8:
-        return False
+    if not letters or sum(c.isascii() for c in letters) / len(letters) < 0.8:
+        return "other"
     if len(letters) < 80:
-        return True  # too short for a language model to judge; script check only
-    lang, confidence = _LANG.classify(text[:5000])
-    return lang == "en" or confidence < 0.9
+        return "short_unchecked"
+    size = 2000
+    starts = sorted({0, max(len(text) // 2 - size // 2, 0), max(len(text) - size, 0)})
+    foreign = []
+    for start in starts:
+        lang, confidence = _LANG.classify(text[start:start + size])
+        foreign.append(lang != "en" and confidence >= 0.9)
+    if sum(foreign) > len(foreign) / 2:
+        return "other"
+    return "mixed_language" if any(foreign) else "english"
 
 
 def clean(corpus: Corpus) -> tuple[Corpus, dict[str, int]]:
-    counts = {"empty": 0, "non_english": 0, "orphan_pairs": 0, "scrubbed": 0}
+    counts = {"empty": 0, "non_english": 0, "orphan_pairs": 0, "scrubbed": 0, "short_unchecked": 0,
+              "mixed_language": 0}
     kept: list[Doc] = []
     for doc in corpus.docs:
         text, removed = scrub_counted(doc.text)
@@ -81,9 +88,11 @@ def clean(corpus: Corpus) -> tuple[Corpus, dict[str, int]]:
         text = text.strip()
         if not text:
             counts["empty"] += 1
-        elif not _is_english(text):
+        elif (language := _language(text)) == "other":
             counts["non_english"] += 1
         else:
+            if language != "english":
+                counts[language] += 1
             kept.append(doc.model_copy(update={"text": text}))
     ids = {d.id for d in kept}
     pairs = [p for p in corpus.pairs if p.job_id in ids and p.resume_id in ids]

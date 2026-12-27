@@ -58,3 +58,23 @@ def test_synth_ids_do_not_reveal_the_grade(tmp_path):
     rows = _rows(tmp_path / "a.jsonl")
     assert len({r["resume_id"] for r in rows}) == len(rows)
     assert not any(r["resume_id"].endswith(f"-{r['grade']}") for r in rows)
+
+
+def test_synth_grade_is_not_recoverable_by_counting_keywords(tmp_path):
+    write(tmp_path / "a.jsonl", seed=13, n_jobs=300)
+    rows = _rows(tmp_path / "a.jsonl")
+    by_count = {4: 3, 3: 2, 2: 2, 1: 1, 0: 0}
+    hits = sum(by_count[sum(s in r["resume_text"] for s in r["job_skills"])] == r["grade"] for r in rows)
+    assert hits / len(rows) < 0.7
+
+
+def test_synth_experience_does_not_give_the_grade_away(tmp_path):
+    write(tmp_path / "a.jsonl", seed=13, n_jobs=300)
+    rows = _rows(tmp_path / "a.jsonl")
+    veterans = [r["grade"] for r in rows if r["resume_years"] >= 9]
+    assert veterans.count(3) / len(veterans) < 0.6
+    for r in rows:
+        if r["grade"] == 3:
+            assert r["resume_years"] >= r["job_years"]
+        if r["grade"] == 2 and all(s in r["resume_skills"] for s in r["job_skills"]):
+            assert r["resume_years"] < r["job_years"]

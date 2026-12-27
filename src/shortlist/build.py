@@ -44,6 +44,7 @@ def _card(stats: dict) -> str:
     lines += [f"- {name}: {value}" for name, value in sorted(stats["sources"].items())]
     lines += ["", "## Cleaning counts", ""]
     lines += [f"- {name}: {value}" for name, value in sorted(stats["dropped"].items())]
+    lines += ["", "Synthetic data is a pipeline test only: its grades come from templates, not from people."]
     lines += ["", f"Pairs discarded because their two sides fell in different splits: {stats['discarded_pairs']}.",
               "", "## Splits", "", "| Split | Pairs | Jobs | Resumes |", "|---|---|---|---|"]
     lines += [f"| {k} | {v['pairs']} | {v['jobs']} | {v['resumes']} |" for k, v in stats["splits"].items()]

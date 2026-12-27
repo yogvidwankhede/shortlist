@@ -30,7 +30,8 @@ def test_empty_and_non_english_are_dropped_and_counted():
         pairs=[Pair(job_id="j", resume_id="blank"), Pair(job_id="j", resume_id="uk")])
     out, counts = clean(corpus)
     assert [d.id for d in out.docs] == ["j"] and out.pairs == []
-    assert counts == {"empty": 1, "non_english": 1, "orphan_pairs": 2, "scrubbed": 0}
+    assert counts == {"empty": 1, "non_english": 1, "orphan_pairs": 2, "scrubbed": 0, "short_unchecked": 1,
+                      "mixed_language": 0}
 
 
 def test_long_text_is_not_truncated():
@@ -60,3 +61,13 @@ def test_scrub_removes_every_reviewed_contact_format(text):
 ])
 def test_scrub_keeps_dates_numbers_and_tech_names(text):
     assert scrub(text) == text
+
+
+def test_text_the_language_check_cannot_judge_is_counted():
+    spanish = "Soy ingeniero de software con experiencia en sistemas de búsqueda y bases de datos. " * 3
+    english = "I am a software engineer who builds search systems and maintains databases for teams. " * 90
+    out, counts = clean(Corpus(docs=[_doc("short", "resume", "Python, SQL, AWS"),
+                                     _doc("tail", "resume", english + spanish * 12)], pairs=[]))
+    assert counts["short_unchecked"] == 1
+    assert counts["mixed_language"] == 1
+    assert {d.id for d in out.docs} == {"short", "tail"}

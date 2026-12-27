@@ -29,6 +29,10 @@ CV_LINES = [
     "I write clear documentation.", "Previously based in {place}.", "I enjoy mentoring new teammates.",
     "Portfolio reference REF{ref}.", "I am looking for a role with more ownership.",
 ]
+DISTRACTORS = [
+    "I have no experience with {skill}.", "I hope to learn {skill} soon.",
+    "A neighbouring team handled {skill}, not me.", "I have only read about {skill}.",
+]
 PLACES = ["Leeds", "Austin", "Pune", "Lagos", "Porto", "Osaka", "Denver", "Krakow", "Lima", "Cork"]
 
 
@@ -42,7 +46,11 @@ def _text(rng: random.Random, lines: list[str], family: str, skills: list[str], 
 
 
 def write(path: Path, seed: int = 13, n_jobs: int = 300) -> None:
-    """For each job write one resume per grade: 3 all skills, 2 three of four, 1 one of four, 0 none."""
+    """For each job write one resume per grade.
+
+    3: all four skills and enough years. 2: one real gap (a skill, or the years). 1: one skill. 0: none.
+    Missing skills are often still mentioned ("no experience with X"), so counting keywords misleads.
+    """
     rng = random.Random(seed)
     rows = []
     for j in range(n_jobs):
@@ -50,16 +58,27 @@ def write(path: Path, seed: int = 13, n_jobs: int = 300) -> None:
         need = rng.sample(FAMILIES[family], 4)
         years = rng.randint(2, 8)
         job_text = _text(rng, JOB_LINES, family, need, years)
-        for grade, shared in ((3, 4), (2, 3), (1, 1), (0, 0)):
+        for grade in (3, 2, 1, 0):
+            short_on_years = grade == 2 and rng.random() < 0.5
+            shared = {3: 4, 2: 4 if short_on_years else 3, 1: 1, 0: 0}[grade]
+            if short_on_years:
+                cv_years = rng.randint(1, years - 1)
+            elif grade >= 2:
+                cv_years = rng.randint(years, 11)
+            else:
+                cv_years = rng.randint(1, 11)
             cv_family = family if grade else rng.choice(sorted(f for f in FAMILIES if f != family))
             spare = [s for s in FAMILIES[cv_family] if s not in need]
             have = rng.sample(need, shared) + rng.sample(spare, 4 - shared)
             rng.shuffle(have)
-            cv_years = years + rng.randint(0, 3) if grade == 3 else max(1, years - rng.randint(0, 2))
-            rows.append({"job_id": f"j{j}", "job_text": job_text, "job_skills": need,
+            text = _text(rng, CV_LINES, cv_family, have, cv_years)
+            for skill in need:
+                if skill not in have and rng.random() < 0.7:
+                    text += " " + rng.choice(DISTRACTORS).format(skill=skill)
+            rows.append({"job_id": f"j{j}", "job_text": job_text, "job_skills": need, "job_years": years,
                          "resume_id": "r" + hashlib.sha256(f"{seed}:{j}:{grade}".encode()).hexdigest()[:12],
-                         "resume_text": _text(rng, CV_LINES, cv_family, have, cv_years),
-                         "resume_skills": have, "grade": grade})
+                         "resume_text": text, "resume_skills": have, "resume_years": cv_years,
+                         "grade": grade})
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
