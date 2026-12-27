@@ -67,3 +67,10 @@ def write_jsonl(path: Path, rows: list[dict]) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+
+def split_resumes(name: str, docs: dict[str, Doc], out: Path = Path("out")) -> list[str]:
+    """Every real-text resume assigned to a split, whether or not BM25 ever surfaced it."""
+    where = json.loads((Path(out) / "where.json").read_text())
+    return sorted(i for i, split in where.items()
+                  if split == name and docs[i].kind == "resume" and not i.startswith("synthetic:"))

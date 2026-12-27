@@ -1,4 +1,4 @@
-from shortlist.data import candidates, groups, judge_pairs
+from shortlist.data import candidates, groups, judge_pairs, split_resumes
 from shortlist.judge import Judge
 from shortlist.schema import Doc, Pair
 
@@ -32,3 +32,11 @@ def test_groups_collect_each_jobs_texts_and_grades():
     rows = [{"job_id": "j1", "resume_id": "r2", "grade": 2}, {"job_id": "j1", "resume_id": "r1", "grade": 0}]
     assert groups(rows, _docs()) == {"j1": ("python search", ["r1", "r2"], ["nurse", "python search engineer"],
                                             [0, 2])}
+
+
+def test_the_retrieval_corpus_is_every_real_resume_of_the_split(tmp_path):
+    (tmp_path / "where.json").write_text('{"a:r1": "test", "a:r2": "train", "a:r3": "test", '
+                                         '"a:j": "test", "synthetic:r": "test"}')
+    docs = {i: Doc(id=i, source="s", kind="job" if i == "a:j" else "resume", text="t")
+            for i in ("a:r1", "a:r2", "a:r3", "a:j", "synthetic:r")}
+    assert split_resumes("test", docs, tmp_path) == ["a:r1", "a:r3"]
