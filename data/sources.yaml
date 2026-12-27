@@ -1,0 +1,19 @@
+# A source is loadable only when licence, provenance and checked_on are all set.
+# See docs/data-audit.md. checked_on stays null until the owner decides.
+sources:
+  - name: djinni-jobs-en
+    url: https://huggingface.co/datasets/lang-uk/recruitment-dataset-job-descriptions-english
+    revision: b56a6054c10f1266a141e37c8df66c79ff2863af
+    licence: MIT
+    checked_on: null
+    provenance: "Dataset card: Djinni IT job platform, 2020-2023. No job-candidate labels."
+    path: data/raw/djinni-jobs-en
+    columns: {}
+  - name: djinni-cvs-en
+    url: https://huggingface.co/datasets/lang-uk/recruitment-dataset-candidate-profiles-english
+    revision: 86255174c6c378a2b52cd7e81d79002c64d899a6
+    licence: MIT
+    checked_on: null
+    provenance: "Dataset card: anonymised CVs of real Djinni candidates. No job-candidate labels."
+    path: data/raw/djinni-cvs-en
+    columns: {}

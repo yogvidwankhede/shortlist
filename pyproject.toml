@@ -1,0 +1,19 @@
+[project]
+name = "shortlist"
+version = "0.1.0"
+description = "Job-to-resume search and ranking with trustworthy evaluation"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2", "pyyaml", "datasketch", "py3langid"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shortlist"]
+
+[tool.ruff]
+line-length = 110
