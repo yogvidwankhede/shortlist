@@ -41,3 +41,12 @@ line-length = 110
 
 [tool.uv.sources]
 rubricon = { git = "https://github.com/yogvidwankhede/rubricon", rev = "v0.5.1" }
+
+# CPU builds of torch on Linux: the service needs no GPU and the CUDA wheels are several gigabytes.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
