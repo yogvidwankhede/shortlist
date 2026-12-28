@@ -83,3 +83,7 @@ uv run python -m shortlist.label --agreement A B   # agreement between two label
 - LambdaMART and LoRA train on the judge's grades and are then scored by them, which favours them.
 - No vector index or request batching: the corpus is small enough to score in memory.
 - No claim of novelty: no proper literature review has been done.
+
+## Licence
+
+[MIT](LICENSE) for the code. The datasets keep their own licences: see [the audit](docs/data-audit.md).
