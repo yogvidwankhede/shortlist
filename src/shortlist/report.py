@@ -72,7 +72,7 @@ def _certificates(c: dict) -> list[str]:
            "### Coverage: does a 95% interval contain the truth 95% of the time?", "",
            ("Truth is the constructed grades; the cheap signal is the model judge. Each of 2,000 trials draws "
            "a fresh set of jobs with replacement and treats `n` of them as human-labelled. PPI++ is the "
-           "fixed-sample method; anytime is the bounded method certificates use."), ""]
+           "fixed-sample method; anytime is the distribution-free bounded method, far wider."), ""]
     out += _table(["Comparison", "n", "Interval", "Truth", "Judge alone", "PPI coverage",
                    "Labels-only coverage", "Judge-only coverage", "PPI width", "Labels-only width"],
                   [[f"{s['old']} → {s['new']}", s["n"], "anytime" if s["anytime"] else "PPI++",
@@ -81,11 +81,11 @@ def _certificates(c: dict) -> list[str]:
                     f"{s['width']['human_only']:.3f}"] for s in c["coverage"]])
     out += ["### Looking again and again", "",
             "Share of 500 trials in which any look excluded the true value (target: at most 5%).", ""]
-    out += _table(["Comparison", "Looks at n =", "Anytime interval", "Fixed-n interval"],
+    out += _table(["Comparison", "Looks at n =", "Anytime (strict)", "Planned looks (default)", "Uncorrected fixed-n"],
                   [[f"{p['old']} → {p['new']}", f"{p['looks'][0]} to {p['looks'][-1]}", _pct(p["anytime"]),
-                    _pct(p["fixed_n"])] for p in c["peeking"]])
+                    _pct(p["planned"]), _pct(p["fixed_n"])] for p in c["peeking"]])
     out += ["### Certificates for the real ranker changes", "",
-            ("A certificate needs at least 20 jobs graded by a person. The gate is on name and school "
+            ("A certificate needs at least 40 jobs graded by a person, with up to five planned looks. The gate is on name and school "
             "stability separately; layout and length are reported in the audit but do not gate."), ""]
     out += _table(["Change", "Judge-only NDCG@10 change", "Name flips", "School flips", "Human jobs",
                    "Certificate", "Reason"],
@@ -170,7 +170,8 @@ def render(results: dict) -> str:
     out += ["## Method", "",
             ("- Candidates per job: BM25 top 20 and 5 random from the data build, plus dense top 10 from every "
             "resume in the split."),
-            ("- Intervals: PPI++ with a tuned weight (Angelopoulos et al. 2023). Certificates use weight 1 and the "
+            ("- Intervals: PPI++ with a tuned weight (Angelopoulos et al. 2023). Certificates use PPI++ at alpha/5 for five planned looks; "
+              "strict mode uses weight 1 and the "
             "betting confidence sequence of Waudby-Smith and Ramdas (2023) on the bounded correction. Related: PRECISE (arXiv 2601.18777), PPI for retrieval (arXiv 2407.02464)."),
             ("- Jobs to label next are drawn at random. Choosing them by judge disagreement would need "
             "reweighting to stay unbiased, and is not done."),

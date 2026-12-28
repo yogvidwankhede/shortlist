@@ -187,7 +187,7 @@ def certificates(docs: dict, built: dict) -> None:
                 studies.append({"old": old, "new": new, "n": n, "anytime": anytime, "jobs": len(jobs),
                                 "true_diff": sum(y) / len(y), "judge_diff": sum(f) / len(f),
                                 **coverage(y, f, n, trials=2000, anytime=anytime)})
-        looks = list(range(20, min(len(jobs), 201), 20))
+        looks = [40, 80, 120, 160, 200]  # PLANNED_LOOKS sizes
         peeks.append({"old": old, "new": new, "looks": looks, **peeking(y, f, looks, trials=500)})
     result["coverage"] = studies
     result["peeking"] = peeks

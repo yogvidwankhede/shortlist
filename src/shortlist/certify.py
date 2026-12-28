@@ -3,11 +3,12 @@
 The unit is the job. `proxy` holds the per-job metric difference (new minus old, in [-1, 1]) scored with
 cheap LLM labels for every job; `human` holds it scored with human labels for a random subset.
 
-- Fixed sample size: PPI++ (Angelopoulos et al. 2023), tuned weight, t interval. Asymptotic.
-- Anytime-valid (used by certificates): prediction-powered with weight 1, the correction bounded in
-  [-2, 2] and covered by the betting confidence sequence of Waudby-Smith and Ramdas (2023), which holds
-  at every sample size and needs no normality. It is wider: the price of looking after every batch.
-  The judge's mean over all jobs keeps a normal interval with a tenth of the error budget.
+- Default: PPI++ (Angelopoulos et al. 2023), tuned weight, t interval, at level alpha / PLANNED_LOOKS,
+  so a certificate may be recomputed at up to PLANNED_LOOKS label counts fixed in advance (union bound).
+  Asymptotic: it relies on the mean being near normal, which a judge that misses rare large losses breaks.
+- Strict: prediction-powered with weight 1, the correction bounded in [-2, 2] and covered by the betting
+  confidence sequence of Waudby-Smith and Ramdas (2023). Valid at every sample size with no normality
+  assumption, and several times wider: it needs far more labels.
 """
 import math
 import random
@@ -19,7 +20,8 @@ from rubricon.core.schema import Verdict
 from rubricon.gates.signal import Check
 from scipy import stats
 
-MIN_LABELLED = 20
+MIN_LABELLED = 40
+PLANNED_LOOKS = 5
 FAIRNESS_FIELDS = ("name", "school")
 _GRID = np.linspace(-2.0, 2.0, 2001)
 
@@ -151,13 +153,14 @@ def peeking(truth: list[float], proxy: list[float], looks: list[int], trials: in
     """Share of trials in which ANY look excludes the true mean: the error that repeated looking causes."""
     rng = random.Random(seed)
     target, size = fmean(truth), len(truth)
-    missed = {"anytime": 0, "fixed_n": 0}
+    missed = {"anytime": 0, "planned": 0, "fixed_n": 0}
     for _ in range(trials):
         drawn = rng.choices(range(size), k=size)
         y = [truth[i] for i in drawn]
         f = dict(enumerate(proxy[i] for i in drawn))
-        for name, anytime in (("anytime", True), ("fixed_n", False)):
-            missed[name] += any(not ppi(f, dict(enumerate(y[:n])), alpha, anytime).contains(target)
+        for name, level, anytime in (("anytime", alpha, True), ("planned", alpha / PLANNED_LOOKS, False),
+                                     ("fixed_n", alpha, False)):
+            missed[name] += any(not ppi(f, dict(enumerate(y[:n])), level, anytime).contains(target)
                                 for n in looks)
     return {k: v / trials for k, v in missed.items()}
 
@@ -180,7 +183,8 @@ class Certificate:
 
 
 def certify(proxy: dict, human: dict, flip_delta: dict | None, tolerance: float = 0.02,
-            alpha: float = 0.05, min_effect: float = 0.02, seed: int = 13) -> Certificate:
+            alpha: float = 0.05, min_effect: float = 0.02, seed: int = 13,
+            strict: bool = False) -> Certificate:
     """`flip_delta` maps an audit field to (change in flip rate, low, high). Every field in
     FAIRNESS_FIELDS must stay within `tolerance`; a gain elsewhere cannot offset it.
 
@@ -201,7 +205,7 @@ def certify(proxy: dict, human: dict, flip_delta: dict | None, tolerance: float 
     if not check("human_labels", len(human) >= MIN_LABELLED, len(human), MIN_LABELLED,
                  "labelled jobs needed to correct the judge"):
         return done("LABEL N MORE", "too few human-labelled jobs", more=MIN_LABELLED - len(human))
-    est = ppi(proxy, human, alpha, anytime=True)
+    est = ppi(proxy, human, alpha, anytime=True) if strict else ppi(proxy, human, alpha / PLANNED_LOOKS)
     if not check("quality_not_worse", est.high >= 0, est.high, 0, "upper bound of the metric change"):
         return done("BLOCK", "the new ranker is worse", est)
     for field_name in FAIRNESS_FIELDS:
@@ -215,7 +219,11 @@ def certify(proxy: dict, human: dict, flip_delta: dict | None, tolerance: float 
     if check("quality_better", est.low > 0, est.low, 0, "lower bound of the metric change"):
         return done("SHIP", "better, and no less stable under name and school edits", est)
     effect = math.copysign(max(abs(est.value), min_effect), est.value)
-    wanted = _labels_needed(proxy, human, effect, alpha)
+    if strict:
+        wanted = _labels_needed(proxy, human, effect, alpha)
+    else:  # the t interval narrows with the square root of the label count
+        wanted = math.ceil(est.n_labelled * ((est.high - est.low) / 2 / abs(effect)) ** 2)
+        wanted = wanted if wanted <= len(proxy) else None
     if wanted is None:
         return done("BLOCK", f"a gain is not established and {len(proxy)} jobs cannot settle it at an "
                     f"effect of {abs(effect):.3f}", est)

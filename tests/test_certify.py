@@ -3,7 +3,7 @@ import random
 import pytest
 from rubricon.core.schema import Verdict
 
-from shortlist.certify import certify, coverage, ppi
+from shortlist.certify import PLANNED_LOOKS, certify, coverage, ppi
 
 
 def _world(n=400, bias=0.15, seed=1, effect=0.05):
@@ -57,17 +57,17 @@ def _jobs(effect, n_jobs=400, n_labelled=120, noise=0.05):
     (-0.2, (0.0, -0.01, 0.01), "BLOCK"),
     (0.2, (0.2, 0.15, 0.25), "BLOCK"),
     (0.2, (0.0, -0.05, 0.2), "BLOCK"),
-    (0.03, (0.0, -0.01, 0.01), "LABEL N MORE"),
+    (0.008, (0.0, -0.01, 0.01), "LABEL N MORE"),
 ])
 def test_decision_table(effect, name_flip, expected):
-    proxy, human = _jobs(effect, n_jobs=3000, n_labelled=30 if expected == "LABEL N MORE" else 200)
+    proxy, human = _jobs(effect, n_jobs=3000, n_labelled=40 if expected == "LABEL N MORE" else 200)
     cert = certify(proxy, human, flip_delta={**_STABLE, "name": name_flip})
     assert cert.decision == expected, cert.reason
     assert cert.checks and all(isinstance(c.verdict, Verdict) for c in cert.checks)
 
 
 def test_label_n_more_names_random_unlabelled_jobs():
-    proxy, human = _jobs(0.03, n_jobs=3000, n_labelled=30)
+    proxy, human = _jobs(0.008, n_jobs=3000, n_labelled=40)
     cert = certify(proxy, human, flip_delta=_STABLE)
     assert cert.more > 0 and cert.label_next
     assert not set(cert.label_next) & set(human)
@@ -126,3 +126,28 @@ def test_a_gain_too_small_to_ever_establish_is_not_promised_more_labels():
     proxy, human = _jobs(0.001, n_jobs=130, n_labelled=120)
     cert = certify(proxy, human, flip_delta=_STABLE)
     assert cert.decision == "BLOCK" and "not established" in cert.reason
+
+
+def test_a_realistic_gain_can_be_certified_with_about_a_hundred_labels():
+    proxy, human = _jobs(0.08, n_jobs=253, n_labelled=100)
+    assert certify(proxy, human, flip_delta=_STABLE).decision == "SHIP"
+
+
+def test_planned_looks_do_not_inflate_false_wins():
+    rng = random.Random(11)
+    false_wins = 0
+    for _ in range(300):
+        truth = {i: rng.gauss(0, 0.2) for i in range(300)}
+        true_mean = sum(truth.values()) / 300
+        truth = {i: t - true_mean for i, t in truth.items()}
+        proxy = {i: t + rng.gauss(0.05, 0.1) for i, t in truth.items()}
+        false_wins += any(ppi(proxy, {i: truth[i] for i in range(n)}, alpha=0.05 / PLANNED_LOOKS).low > 0
+                          for n in (40, 80, 120, 160, 200))
+    assert false_wins / 300 <= 0.05
+
+
+def test_strict_mode_uses_the_distribution_free_interval():
+    proxy, human = _jobs(0.08, n_jobs=253, n_labelled=100)
+    strict = certify(proxy, human, flip_delta=_STABLE, strict=True)
+    planned = certify(proxy, human, flip_delta=_STABLE)
+    assert strict.estimate.high - strict.estimate.low > 3 * (planned.estimate.high - planned.estimate.low)
