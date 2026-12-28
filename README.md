@@ -23,6 +23,10 @@ Full numbers, with intervals: [docs/report.md](docs/report.md).
 - **Name edits move rankers**, but for dense retrieval and LambdaMART a swap between two neutral names moves
   them nearly as much: instability, which the data cannot separate from a group effect.
 
+- **Agent, on synthetic jobs:** 81% of screening decisions correct, the best candidate picked in 93% of 30
+  jobs, and 11 to 15 claims per run of 30 jobs rejected because the quoted evidence did not hold up. The attack
+  tests are weak: none of the planted texts names a skill, so the quote check blocks them by construction.
+
 ## What is in it
 
 - **Data:** licence gate, contact scrubbing, leak-free splits, pooled candidates, a blind labelling tool with a
