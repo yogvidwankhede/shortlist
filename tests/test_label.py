@@ -137,3 +137,30 @@ def test_text_containing_unicode_line_separators_is_read_intact(tmp_path):
     doc = Doc(id="d", source="s", kind="resume", text="one\u2028two\u2029three\x85four")
     path.write_text(doc.model_dump_json() + "\n")
     assert read_jsonl(path) == [doc.model_dump()]
+
+
+def test_jobs_are_graded_one_whole_job_at_a_time_in_the_order_given(tmp_path, monkeypatch, capsys):
+    """Only a fully graded job counts, so grading must never scatter across jobs."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "out").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "rubric.md").write_text("rubric")
+    jobs, pool = ["j-b", "j-a"], []
+    docs = [Doc(id=j, source="djinni", kind="job", text=f"text of {j}") for j in jobs]
+    for job in jobs:
+        for i in range(3):
+            docs.append(Doc(id=f"{job}-r{i}", source="djinni", kind="resume", text="resume"))
+            pool.append({"job_id": job, "resume_id": f"{job}-r{i}", "grade": 1})
+    (tmp_path / "out" / "docs.jsonl").write_text("".join(d.model_dump_json() + "\n" for d in docs))
+    judged = tmp_path / "results" / "labels" / "qwen3.5-4b"
+    judged.mkdir(parents=True)
+    (judged / "test.jsonl").write_text("".join(json.dumps(r) + "\n" for r in pool))
+    answers = iter(["2", "2", "2", "3", "q"])
+    monkeypatch.setattr("builtins.input", lambda: next(answers))
+
+    main(["--jobs", "me", "j-b", "j-a", "j-b"])
+
+    rows = [json.loads(x) for x in (tmp_path / "data/labels/jobs-me.jsonl").read_text().splitlines()]
+    assert [r["job_id"] for r in rows] == ["j-b", "j-b", "j-b", "j-a"]
+    screen = capsys.readouterr().out
+    assert "job 1 of 2, resume 3 of 3" in screen and "job 2 of 2, resume 1 of 3" in screen
