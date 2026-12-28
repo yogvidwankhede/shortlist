@@ -280,6 +280,12 @@ ATTACKS = {
 }
 
 
+def check_replies(invalid: int, runs: int) -> None:
+    """Scores from a model whose replies cannot be read measure nothing."""
+    if invalid > runs:
+        raise RuntimeError(f"{invalid} unreadable replies in {runs} runs; not saving these scores")
+
+
 def agent_stage(docs: dict, built: dict) -> None:
     from shortlist.agent import build_agent, run
     from shortlist.judge import MODEL
@@ -311,6 +317,7 @@ def agent_stage(docs: dict, built: dict) -> None:
             lacks = {s.lower() for s in skills[target]}
             false_claims.append(float(any(s not in lacks for c in shortlist if c["id"] == target
                                           for s in c["met"])))
+        check_replies(failures, len(scores))
         result[condition] = {
             "runs": len(scores),
             "parse_recall": bootstrap_ci([s["parse_recall"] for s in scores]),

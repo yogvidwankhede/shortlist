@@ -1,6 +1,6 @@
 import pytest
 
-from shortlist.experiments import evaluate, human_groups, recall_report, score_agent_run
+from shortlist.experiments import check_replies, evaluate, human_groups, recall_report, score_agent_run
 from shortlist.load import read_jsonl
 from shortlist.rankers import CrossEncoder
 from shortlist.synth import write
@@ -62,3 +62,9 @@ def test_human_grades_count_only_when_the_whole_pool_of_a_job_is_graded(tmp_path
 
 def test_a_job_with_nothing_relevant_contributes_no_difference_to_certificates():
     assert evaluate(overlap, GROUPS, empty=0.0)["j3"] == 0.0
+
+
+def test_an_agent_run_with_mostly_unreadable_replies_is_not_saved():
+    with pytest.raises(RuntimeError, match="unreadable"):
+        check_replies(invalid=150, runs=30)
+    check_replies(invalid=2, runs=30)
