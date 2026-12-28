@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from shortlist.llm import block, ollama
 
@@ -43,6 +43,12 @@ class Requirement(BaseModel):
 
 class Screening(BaseModel):
     requirements: list[Requirement]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _bare_list(cls, data):
+        """qwen3.5 often drops the wrapper object and returns only the list."""
+        return {"requirements": data} if isinstance(data, list) else data
 
 
 class Outreach(BaseModel):

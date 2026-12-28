@@ -13,3 +13,9 @@ def test_every_agent_prompt_spells_out_its_reply_fields():
         for name in shape.model_fields:
             assert f'"{name}"' in prompt
     assert all(f'"{n}"' in SCREEN for n in ("skill", "met", "quote"))
+
+
+def test_a_bare_list_of_requirements_is_read():
+    """qwen3.5 often returns the list without its wrapper object."""
+    reply = '[{"skill": "sql", "met": true, "quote": "wrote sql"}]'
+    assert Screening.model_validate_json(reply).requirements[0].skill == "sql"
