@@ -7,6 +7,8 @@ when deciding which ranker is better?**
 
 Full numbers, with intervals: [docs/report.md](docs/report.md).
 
+[Static demo](https://yogvidwankhede.github.io/shortlist/): precomputed searches over synthetic resumes.
+
 > **Read first.** 45 real jobs were graded by people: about 30 graders in about an hour, merged into one file that
 > does not record who graded what. Treat the certificates that use these grades as provisional. All three ranker
 > changes tested came out **BLOCK**, on name or school stability. Details are at the top of the report.

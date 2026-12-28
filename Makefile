@@ -25,3 +25,6 @@ gate:
 
 serve:
 	uv run uvicorn --factory shortlist.serve:demo_app --port 8080
+
+demo:
+	uv run python -m shortlist.static_demo
