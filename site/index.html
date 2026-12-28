@@ -2,38 +2,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Shortlist: live candidate search</title>
 <meta name="description" content="Live job-to-resume ranking in your browser, with a name and school fairness probe. Synthetic data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<meta name="theme-color" content="#f3ecdd">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><a class="brand" href="./">Shortlist</a><nav><a href="./" aria-current="page">Search</a>
 <a href="dashboard.html">Dashboard</a><a href="report.html">Report</a>
 <a href="https://github.com/yogvidwankhede/shortlist">Code</a></nav></header>
 <main>
-<h1>Search 1,200 candidates, live</h1>
-<p class="lede">The rankers run in your browser. Nothing you type is sent anywhere. All jobs and resumes are
-synthetic. This is a research demo, not a hiring tool.</p>
-<p class="note">The browser uses 8-bit copies of the models to keep the download small. On four example jobs, 8 or 9
-of its top 10 matched the Python service.</p>
+<h1>Who is actually a match for this job?</h1>
+<p class="lede">Write a job description and watch three rankers order 1,200 candidates. Then change nothing but a
+candidate's name, and see whether their place changes.</p>
 <div class="app">
-<section class="card">
+<section>
 <form id="form">
-<label for="job"><h3>Job description</h3></label>
+<h3><label for="job">The job</label></h3>
 <textarea id="job" maxlength="2000" required></textarea>
-<div class="chips" id="examples" aria-label="Example jobs"></div>
 <button class="primary" id="go">Search</button>
 </form>
-<p id="status" class="note" role="status">Loading candidates…</p>
+<p id="status" class="small" role="status">Loading candidates…</p>
 <progress id="progress" max="1" value="0" hidden></progress>
-<h3>Skills found in your job</h3><p id="wanted" class="note">None yet.</p>
+<h3>Skills it asks for</h3><p id="wanted" class="small">None yet.</p>
+<div class="examples"><h3>Or try one of these</h3><ul id="examples"></ul></div>
 </section>
 <section>
-<div class="chips" id="stages" role="group" aria-label="Ranking stage">
-<button data-stage="bm25" aria-pressed="false">1 · BM25 keywords</button>
-<button data-stage="hybrid" aria-pressed="false">2 · + meaning (dense)</button>
-<button data-stage="reranked" aria-pressed="false">3 · + reranker</button>
+<div class="stages" id="stages" role="group" aria-label="Ranking stage">
+<button data-stage="bm25" aria-pressed="false">Keywords (BM25)</button>
+<button data-stage="hybrid" aria-pressed="false">With meaning (dense)</button>
+<button data-stage="reranked" aria-pressed="false">Reranked</button>
 </div>
 <p class="note" id="stageNote"></p>
 <ol class="results" id="results"></ol>
 </section>
 </div>
 </main>
+<footer>Everyone here is invented: the jobs and resumes are synthetic, and this is a research demo, not a hiring tool.
+The models run in your browser, so nothing you type is sent anywhere. They are 8-bit copies to keep the download
+small; on four example jobs, 8 or 9 of the top 10 matched the Python service.</footer>
 <script type="module" src="js/app.js"></script>
 </body></html>

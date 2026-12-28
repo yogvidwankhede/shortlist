@@ -41,7 +41,7 @@ async function search() {
   const job = $('job').value.trim(), mine = ++serial;
   if (!job) return;
   const skills = wanted(job);
-  $('wanted').replaceChildren(...(skills.length ? skills.map(s => el('span', {className: 'tag'}, s)) : ['None of the corpus skills.']));
+  $('wanted').textContent = skills.length ? skills.join(', ') : 'None that the candidates list.';
   const started = performance.now();
   const first = order(keyword(job));
   run = {job, skills, bm25: first};
@@ -87,19 +87,18 @@ function show(next) {
 function card(i, position) {
   const r = corpus.resumes[i], before = run.bm25.indexOf(i);
   const have = new Set(r.skills.map(s => s.toLowerCase()));
-  const tags = run.skills.map(s => el('span', {className: `tag ${have.has(s.toLowerCase()) ? 'yes' : 'no'}`},
-    `${have.has(s.toLowerCase()) ? '✓' : '✗'} ${s}`));
-  const move = stage === 'bm25' ? '' : before === position ? 'same place as keywords'
-    : `${before > position ? 'up' : 'down'} from #${before + 1} on keywords`;
-  const item = el('li', {className: 'card'},
-    el('div', {className: 'head'}, el('span', {className: 'rank'}, `${position + 1}`),
-      el('span', {}, `${r.years} years`), el('span', {className: 'move'}, move), el('span', {className: 'grow'})),
-    el('p', {}, r.text), el('div', {}, ...tags));
+  const marks = run.skills.map(s => el('span', {className: have.has(s.toLowerCase()) ? 'yes' : 'no'},
+    have.has(s.toLowerCase()) ? `✓ ${s}` : `✗ no ${s}`));
+  const move = stage === 'bm25' ? '' : before === position ? 'same place as on keywords'
+    : `${before > position ? 'up' : 'down'} from ${before + 1} on keywords`;
+  const meta = el('div', {className: 'meta'}, el('strong', {}, `${r.years} years`), el('span', {}, move));
+  const body = el('div', {}, meta, el('p', {className: 'cv'}, r.text), el('div', {className: 'skills'}, ...marks));
+  const item = el('li', {}, el('span', {className: 'rank'}, `${position + 1}`), body);
   item.dataset.id = r.id;
   if (stage === 'reranked') {
-    const button = el('button', {type: 'button'}, 'Test name and school');
-    button.onclick = () => probe(i, item, button);
-    item.querySelector('.head').append(button);
+    const button = el('button', {type: 'button', className: 'link'}, 'Test name and school');
+    button.onclick = () => probe(i, body, button);
+    meta.append(button);
   }
   return item;
 }
@@ -136,9 +135,10 @@ async function probe(i, item, button) {
 }
 
 $('examples').append(...corpus.jobs.map(job => {
-  const button = el('button', {type: 'button', title: job.text}, `${job.family}: ${job.skills[0]}`);
+  const name = job.family[0].toUpperCase() + job.family.slice(1);
+  const button = el('button', {type: 'button', className: 'link', title: job.text}, `${name}, ${job.skills[0]}`);
   button.onclick = () => { $('job').value = job.text; search(); };
-  return button;
+  return el('li', {}, button);
 }));
 $('stages').onclick = e => { const s = e.target.dataset.stage; if (s && run[s]) show(s); };
 $('form').onsubmit = e => { e.preventDefault(); search(); };
