@@ -3,3 +3,4 @@ __pycache__/
 .superpowers/
 data/raw/
 out/
+.DS_Store

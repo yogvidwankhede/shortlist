@@ -25,3 +25,9 @@ def test_judge_only_steps_are_not_called_shipping():
     text = render(RESULTS)
     assert "Ships" not in text and "None is a release decision" in text
     assert "abc1234" in text and "3 pairs" in text
+
+
+def test_human_labels_are_reported_with_how_they_were_made():
+    text = render({**RESULTS, "human": {"note": "Graded by a group; graders not recorded."}})
+    assert "Graded by a group; graders not recorded." in text
+    assert "no human labels" not in text.lower()
