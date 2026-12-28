@@ -5,36 +5,56 @@
 Job-to-resume ranking, built to answer one question: **how far can LLM-written relevance labels be trusted
 when deciding which ranker is better?**
 
-Work in progress. The data layer is built. There are no ranking results yet, and no human labels yet.
+Full numbers, with intervals: [docs/report.md](docs/report.md).
 
-## Built so far
+> **No human labels yet.** Grades on real job texts come from a small local model, so results on them say how
+> rankers compare *according to that model*. The only ground truth so far is a synthetic corpus built from
+> templates. No certificate has approved any ranker, by design: it needs 40 jobs graded by a person.
 
-- **Licence gate.** A source loads only after its licence and provenance are recorded ([data audit](docs/data-audit.md)).
-- **Contact scrubbing** of emails, phone numbers, links and handles before anything is written.
-- **Leak-free splits.** Near-duplicate and extended copies are clustered (MinHash, then an exact check), so
-  they never cross train, dev and test.
-- **Candidate pooling.** BM25 matches plus random resumes, with each pair's sampling probability recorded.
-- **Blind labelling tool** with a [rubric](docs/rubric.md), pilot rounds, labels tied to a hash of the graded
-  text, and ordinal Krippendorff's alpha checked against the reference library.
-- **Synthetic corpus** for testing the pipeline. Its grades come from templates, so it says nothing about
-  ranking quality.
+## What it found
 
-Current build: [data card](docs/data-card.md).
+- **The judge alone is not enough.** Over 2,000 trials, a 95% interval built from judge labels alone contained
+  the truth as rarely as 76%. Prediction-powered intervals (PPI++) with 20 to 80 ground-truth jobs stayed
+  between 93.5% and 95.2%, with about half the width of using those jobs alone. Truth here is synthetic.
+- **Two local judges disagree a lot** on real text: same grade on 42% of 1,283 pairs.
+- **Peeking costs.** Re-testing five times at the usual level missed the truth in 12% to 14% of trials; the
+  planned-looks correction kept it near 3.6%. The distribution-free interval never missed, and was too wide
+  to decide anything.
+- **Name edits move rankers**, but for dense retrieval and LambdaMART a swap between two neutral names moves
+  them nearly as much: instability, which the data cannot separate from a group effect.
 
-## Planned
+## What is in it
 
-Retrieval and ranking; a study of LLM labels against human labels, ending in ship / block / label-more
-decisions with stated error; a counterfactual audit of an LLM ranker; serving; a recruiting agent.
+- **Data:** licence gate, contact scrubbing, leak-free splits, pooled candidates, a blind labelling tool with a
+  [rubric](docs/rubric.md). Current build: [data card](docs/data-card.md); licences: [audit](docs/data-audit.md).
+- **Ranking:** BM25, dense retrieval, hybrid, cross-encoder, LambdaMART, a LoRA-tuned cross-encoder.
+- **Decision certificates:** SHIP, BLOCK or LABEL N MORE for a ranker change, gating on quality and on name
+  and school stability.
+- **Counterfactual audit** of rankers and of the model judge.
+- **Recruiting agent** that screens with quoted evidence and drafts outreach. It has no send tool.
+- **Service:** FastAPI with metrics, a container, [Terraform for Cloud Run](infra/main.tf) (validated, never
+  applied), a [runbook](docs/runbook.md) and CI.
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/).
+Needs [uv](https://docs.astral.sh/uv/). Tests need no model and no data.
 
 ```bash
 uv sync
 make check   # lint and tests
 make data    # docs, splits and docs/data-card.md
+make serve   # demo on synthetic resumes, http://localhost:8080
 ```
+
+To reproduce the report, install [Ollama](https://ollama.com), then:
+
+```bash
+ollama pull qwen3.5:4b
+ollama pull llama3.2:3b
+make labels experiments
+```
+
+Everything runs locally: no API key and no cost. CI checks that the report matches `results/`.
 
 Without the Djinni files, `make data` builds the synthetic corpus only and reports the missing sources.
 To include them, put each `train-00000-of-00001.parquet` under `data/raw/djinni-jobs-en/` and
@@ -48,10 +68,14 @@ To include them, put each `train-00000-of-00001.parquet` under `data/raw/djinni-
 ```bash
 uv run python -m shortlist.label --pilot 1 NAME    # 30 practice pairs, then revise the rubric
 uv run python -m shortlist.label NAME              # the frozen 500, resumable
+uv run python -m shortlist.label --jobs NAME ID...  # whole jobs, which certificates need
 uv run python -m shortlist.label --agreement A B   # agreement between two labellers
 ```
 
 ## Limits
 
 - Scrubbing is pattern-based. Names and employers are not removed, and unusual contact formats can slip through.
-- This is a research project, not a hiring tool.
+- This is a research project, not a hiring tool. It has not been deployed and has served no real users.
+- LambdaMART and LoRA train on the judge's grades and are then scored by them, which favours them.
+- No vector index or request batching: the corpus is small enough to score in memory.
+- No claim of novelty: no proper literature review has been done.

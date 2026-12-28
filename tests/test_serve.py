@@ -37,3 +37,9 @@ def test_health_and_demo_page():
     client = _client()
     assert client.get("/healthz").json() == {"status": "ok", "resumes": 3}
     assert "<form" in client.get("/").text
+
+
+def test_top_score_distribution_is_exposed_for_drift_checks():
+    client = _client()
+    client.post("/search", json={"job": "python engineer"})
+    assert "shortlist_top_score_count 1.0" in client.get("/metrics").text

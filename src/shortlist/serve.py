@@ -41,6 +41,8 @@ def create_app(corpus: dict[str, str], retriever, reranker) -> FastAPI:
     requests = Counter("shortlist_requests", "Search requests", registry=registry)
     hits = Counter("shortlist_cache_hits", "Searches answered from cache", registry=registry)
     latency = Histogram("shortlist_search_seconds", "Search latency", registry=registry)
+    top_score = Histogram("shortlist_top_score", "Best reranker score per search", registry=registry,
+                          buckets=(-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10))
 
     @lru_cache(maxsize=1024)
     def search(job: str) -> tuple:
@@ -60,6 +62,8 @@ def create_app(corpus: dict[str, str], retriever, reranker) -> FastAPI:
             cached = search.cache_info().hits > before
         if cached:
             hits.inc()
+        if found:
+            top_score.observe(found[0][1])
         wanted = set(_tokens(query.job))
         return {"cached": cached, "results": [
             {"id": i, "score": s, "text": corpus[i], "matched": sorted(wanted & set(_tokens(corpus[i])))}
