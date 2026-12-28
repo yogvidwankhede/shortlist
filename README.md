@@ -7,9 +7,9 @@ when deciding which ranker is better?**
 
 Full numbers, with intervals: [docs/report.md](docs/report.md).
 
-> **No human labels yet.** Grades on real job texts come from a small local model, so results on them say how
-> rankers compare *according to that model*. The only ground truth so far is a synthetic corpus built from
-> templates. No certificate has approved any ranker, by design: it needs 40 jobs graded by a person.
+> **Read first.** 45 real jobs were graded by people: about 30 graders in about an hour, merged into one file that
+> does not record who graded what. Treat the certificates that use these grades as provisional. All three ranker
+> changes tested came out **BLOCK**, on name or school stability. Details are at the top of the report.
 
 ## What it found
 
