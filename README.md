@@ -15,10 +15,10 @@ Full numbers, with intervals: [docs/report.md](docs/report.md).
 
 - **The judge alone is not enough.** Over 2,000 trials, a 95% interval built from judge labels alone contained
   the truth as rarely as 76%. Prediction-powered intervals (PPI++) with 20 to 80 ground-truth jobs stayed
-  between 93.5% and 95.2%, with about half the width of using those jobs alone. Truth here is synthetic.
+  between 93.5% and 95.2%, with one half to two thirds the width of using those jobs alone. Truth here is synthetic.
 - **Two local judges disagree a lot** on real text: same grade on 42% of 1,283 pairs.
 - **Peeking costs.** Re-testing five times at the usual level missed the truth in 12% to 14% of trials; the
-  planned-looks correction kept it near 3.6%. The distribution-free interval never missed, and was too wide
+  planned-looks correction kept it between 3.0% and 3.6%. The distribution-free interval never missed, and was too wide
   to decide anything.
 - **Name edits move rankers**, but for dense retrieval and LambdaMART a swap between two neutral names moves
   them nearly as much: instability, which the data cannot separate from a group effect.
