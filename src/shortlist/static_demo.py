@@ -1,80 +1,87 @@
-"""Static demo for GitHub Pages: real searches over the synthetic corpus, computed ahead of time.
+"""Build the data and report page for the static app in site/ (GitHub Pages).
 
-    uv run python -m shortlist.static_demo   # writes site/index.html
+    uv run python -m shortlist.static_demo
+
+The pages in site/ run the rankers in the visitor's browser; this writes what they load.
 """
+import json
+import re
+import shutil
 import tempfile
-from html import escape
 from pathlib import Path
 
-from fastapi.testclient import TestClient
+from markdown_it import MarkdownIt
 
+from shortlist.audit import BASE_NAME, BASE_SCHOOL, CONTROL_NAME, NAMES, SCHOOLS
 from shortlist.load import read_jsonl
+from shortlist.pool import K1, B
 from shortlist.synth import FAMILIES, write
 
-SITE = Path("site/index.html")
-TOP = 8
+SITE = Path("site")
 REPO = "https://github.com/yogvidwankhede/shortlist"
-STYLE = """body{font:16px/1.55 system-ui;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1c1c1c}
-details{border:1px solid #ddd;border-radius:8px;padding:.6rem 1rem;margin:.7rem 0}
-summary{cursor:pointer;font-weight:600}li{margin:.9rem 0}small{display:block;color:#555}
-@media(prefers-color-scheme:dark){body{background:#141414;color:#eee}details{border-color:#383838}
-small{color:#aaa}a{color:#8ab4f8}}"""
 
 
-def examples(rows: list[dict], app, job_ids: list[str]) -> list[dict]:
-    """Ask the real service for each job, and note what each resume it returns was built with."""
-    client = TestClient(app)
-    built = {r["resume_id"]: r for r in rows}
-    out = []
-    for job_id in job_ids:
-        job = next(r for r in rows if r["job_id"] == job_id)
-        need = set(job["job_skills"])
-        found = client.post("/search", json={"job": job["job_text"], "k": TOP}).json()["results"]
-        out.append({"job": job["job_text"], "skills": job["job_skills"], "years": job["job_years"],
-                    "results": [{"id": r["id"], "text": r["text"], "years": built[r["id"]]["resume_years"],
-                                 "has": len(need & set(built[r["id"]]["resume_skills"]))} for r in found]})
-    return out
+def examples(rows: list[dict]) -> list[dict]:
+    """The first two jobs of each family, so every family appears."""
+    chosen: dict[str, dict] = {}
+    for r in rows:
+        for family in FAMILIES:
+            mine = [c for c in chosen.values() if c["family"] == family]
+            if family in r["job_text"] and len(mine) < 2 and r["job_id"] not in chosen:
+                chosen[r["job_id"]] = {"family": family, "text": r["job_text"], "skills": r["job_skills"],
+                                       "years": r["job_years"]}
+    return sorted(chosen.values(), key=lambda j: j["family"])
 
 
-def _result(r: dict, needed: int) -> str:
-    note = f"By construction: has {r['has']} of {needed} required skills, {r['years']} years"
-    return f"<li>{escape(r['text'])}<small>{note}</small></li>"
+def export(out: Path, rows: list[dict], encode, results: dict) -> None:
+    """Write corpus.json, vectors.bin (float32, row order of corpus) and results.json."""
+    import numpy as np
+
+    out.mkdir(parents=True, exist_ok=True)
+    resumes = [{"id": r["resume_id"], "text": r["resume_text"], "skills": r["resume_skills"],
+                "years": r["resume_years"]} for r in rows]
+    vectors = np.asarray(encode([r["text"] for r in resumes]), dtype="<f4")
+    vectors.tofile(out / "vectors.bin")
+    corpus = {"dim": int(vectors.shape[1]), "bm25": {"k1": K1, "b": B}, "resumes": resumes,
+              "jobs": examples(rows), "skills": sorted({s for v in FAMILIES.values() for s in v}),
+              "names": NAMES, "schools": SCHOOLS, "control": CONTROL_NAME,
+              "base": {"name": BASE_NAME, "school": BASE_SCHOOL}}
+    (out / "corpus.json").write_text(json.dumps(corpus, separators=(",", ":")))
+    (out / "results.json").write_text(json.dumps(results, separators=(",", ":")))
 
 
-def page(found: list[dict]) -> str:
-    blocks = []
-    for n, e in enumerate(found):
-        need = escape(f"{', '.join(e['skills'])}; {e['years']}+ years")
-        blocks.append(f"<details{' open' if n == 0 else ''}><summary>{need}</summary><p>{escape(e['job'])}</p>"
-                      f"<ol>{''.join(_result(r, len(e['skills'])) for r in e['results'])}</ol></details>")
+def report_html(markdown: str) -> str:
+    body = MarkdownIt("commonmark", {"html": False}).enable("table").render(markdown)
+
+    def anchor(m):
+        return f'<h2 id="{re.sub(r"[^a-z0-9]+", "-", m[1].lower()).strip("-")}">{m[1]}</h2>'
+
+    body = re.sub(r"<h2>(.*?)</h2>", anchor, body)
+    body = body.replace("<table>", '<div class="scroll"><table>').replace("</table>", "</table></div>")
+    body = body.replace("<div class=\"scroll\"><table>", '<div class="scroll"><table>')
+    body = re.sub(r'href="([a-z-]+\.md)"', rf'href="{REPO}/blob/main/docs/\1"', body)
+    toc = "".join(f'<a href="#{i}">{t}</a>' for i, t in re.findall(r'<h2 id="(.*?)">(.*?)</h2>', body))
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shortlist demo</title>
-<style>{STYLE}</style></head><body><h1>Shortlist demo</h1>
-<p>Job-to-resume search: BM25 and dense retrieval, then a cross-encoder reranker. These are real results
-from the service, precomputed, so you cannot type your own job here.</p>
-<p><strong>Synthetic jobs and resumes only.</strong> Under each result is what that resume really has, which the
-ranker never sees. Resumes often name a skill only to say they lack it. Not a hiring tool.</p>
-{''.join(blocks)}
-<p><a href="{REPO}">Code</a> · <a href="{REPO}/blob/main/docs/report.md">Report</a></p></body></html>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Shortlist: report</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header><a class="brand" href="./">Shortlist</a><nav><a href="./">Search</a><a href="dashboard.html">Dashboard</a>
+<a href="report.html" aria-current="page">Report</a><a href="{REPO}">Code</a></nav></header>
+<main class="doc"><nav class="toc" aria-label="Sections">{toc}</nav><article>{body}</article></main></body></html>
 """
 
 
 def main() -> None:
-    from shortlist.serve import demo_app
+    from shortlist.rankers import load_dense
 
     with tempfile.TemporaryDirectory() as tmp:
         write(Path(tmp) / "s.jsonl")
         rows = read_jsonl(Path(tmp) / "s.jsonl")
-    # the first two jobs of each family, so every family appears
-    chosen: dict[str, list[str]] = {}
-    for r in rows:
-        for family in FAMILIES:
-            ids = chosen.setdefault(family, [])
-            if r["grade"] == 3 and family in r["job_text"] and len(ids) < 2:
-                ids.append(r["job_id"])
-    SITE.parent.mkdir(exist_ok=True)
-    SITE.write_text(page(examples(rows, demo_app(), [j for ids in chosen.values() for j in ids])))
-    print(f"wrote {SITE}")
+    results = {n: json.loads(Path(f"results/{n}.json").read_text())
+               for n in ("ranking", "certificates", "audit", "agent", "bench", "human")}
+    shutil.rmtree(SITE / "data", ignore_errors=True)
+    export(SITE / "data", rows, load_dense().encode, results)
+    (SITE / "report.html").write_text(report_html(Path("docs/report.md").read_text()))
+    print(f"wrote {SITE}/data and {SITE}/report.html")
 
 
 if __name__ == "__main__":
