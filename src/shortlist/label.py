@@ -2,7 +2,7 @@
 
     python -m shortlist.label NAME                 label the frozen 500 (resumable; q quits)
     python -m shortlist.label --pilot N NAME       pilot round N: 30 dev pairs, new ones each round
-    python -m shortlist.label --jobs NAME ID...    every judged pair of those jobs (for certificates)
+    python -m shortlist.label --jobs NAME ID...    those jobs, one whole job at a time (for certificates)
     python -m shortlist.label --agreement A B      agreement between two labellers, overall and by source
 """
 import hashlib
@@ -96,14 +96,15 @@ def _read(path: Path) -> list[dict]:
 
 def label_cli(pairs: list[Pair], docs: dict[str, Doc], out: Path,
               ask: Callable[[], str] | None = None, show: Callable[[str], None] = print,
-              rubric: str = "") -> None:
+              rubric: str = "", heading: Callable[[int], str] | None = None) -> None:
     ask = ask or input
     out.parent.mkdir(parents=True, exist_ok=True)
     done = {(r["job_id"], r["resume_id"]) for r in _read(out)}
     for number, pair in enumerate(pairs, start=1):
         if (pair.job_id, pair.resume_id) in done:
             continue
-        show(f"\n=== {number} of {len(pairs)} ===\n\nJOB\n{docs[pair.job_id].text}\n\n"
+        title = heading(number - 1) if heading else f"{number} of {len(pairs)}"
+        show(f"\n=== {title} ===\n\nJOB\n{docs[pair.job_id].text}\n\n"
              f"RESUME\n{docs[pair.resume_id].text}\n")
         while True:
             show("Grade 0-3 (see docs/rubric.md), q to quit")
@@ -175,16 +176,23 @@ def _label(split_name: str, frozen: Path, size: int, out: Path, exclude: set[tup
     label_cli(load_frozen(frozen, docs), docs, out, rubric=rubric)
 
 
-def _label_jobs(name: str, jobs: set[str]) -> None:
+def _label_jobs(name: str, jobs: list[str]) -> None:
+    """Grade job by job: only a fully graded job counts, so a stop loses at most one job."""
     pool = read_jsonl(POOL)
-    pairs = [Pair(job_id=r["job_id"], resume_id=r["resume_id"]) for r in pool if r["job_id"] in jobs]
-    unknown = jobs - {p.job_id for p in pairs}
-    if unknown:
-        raise SystemExit(f"not in the judged pool: {', '.join(sorted(unknown))}")
-    random.Random(13).shuffle(pairs)
+    rng = random.Random(13)
+    jobs = list(dict.fromkeys(jobs))
+    pairs, titles = [], []
+    for number, job in enumerate(jobs, start=1):
+        resumes = [r["resume_id"] for r in pool if r["job_id"] == job]
+        if not resumes:
+            raise SystemExit(f"not in the judged pool: {job}")
+        rng.shuffle(resumes)
+        for position, resume in enumerate(resumes, start=1):
+            pairs.append(Pair(job_id=job, resume_id=resume))
+            titles.append(f"job {number} of {len(jobs)}, resume {position} of {len(resumes)}")
     docs = {d["id"]: Doc(**d) for d in _read(Path("out/docs.jsonl"))}
     rubric = hashlib.sha256(Path("docs/rubric.md").read_bytes()).hexdigest()[:8]
-    label_cli(pairs, docs, LABELS / f"jobs-{name}.jsonl", rubric=rubric)
+    label_cli(pairs, docs, LABELS / f"jobs-{name}.jsonl", rubric=rubric, heading=titles.__getitem__)
 
 
 def main(argv: list[str]) -> None:
@@ -197,7 +205,7 @@ def main(argv: list[str]) -> None:
                    for r in _read(LABELS / f"pilot-{n}.jsonl")}
         _label("dev", frozen, PILOT_SIZE, LABELS / f"pilot-{number}-{name}.jsonl", earlier)
     elif len(argv) >= 3 and argv[0] == "--jobs":
-        _label_jobs(argv[1], set(argv[2:]))
+        _label_jobs(argv[1], argv[2:])
     elif len(argv) == 1 and not argv[0].startswith("-") and argv[0] != "sample":
         _label("test", LABELS / "sample.jsonl", SAMPLE_SIZE, LABELS / f"{argv[0]}.jsonl", set())
     else:
