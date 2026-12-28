@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import numpy as np
 
 from shortlist.rankers import BM25, CrossEncoder, Dense, Hybrid, LambdaMART, cached, rank
@@ -45,3 +48,16 @@ def test_queries_and_unseen_texts_are_not_cached_forever():
     for _ in range(2):
         dense.score("a new query", ["python engineer"])
     assert calls.count("python engineer") == 1 and calls.count("a new query") == 2
+
+
+def test_lightgbm_and_torch_can_train_in_one_process():
+    """On macOS each ships its own OpenMP runtime; loading torch first segfaults LightGBM."""
+    code = """
+import shortlist.rankers
+import torch, numpy as np, lightgbm as lgb
+torch.randn(800, 800) @ torch.randn(800, 800)
+rng = np.random.default_rng(0)
+data = lgb.Dataset(rng.random((600, 4)), label=rng.integers(0, 4, 600), group=[30] * 20)
+lgb.train({"objective": "lambdarank", "verbosity": -1, "num_threads": 4}, data, 20)
+"""
+    assert subprocess.run([sys.executable, "-c", code], check=False, timeout=200).returncode == 0

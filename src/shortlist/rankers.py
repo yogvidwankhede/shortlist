@@ -6,6 +6,9 @@ import math
 from collections import Counter
 from collections.abc import Callable, Sequence
 
+# Loaded before anything can import torch: on macOS the reverse order segfaults (two OpenMP runtimes).
+import lightgbm as lgb
+
 from shortlist.pool import K1, B, _tokens
 
 DENSE_MODEL = "BAAI/bge-small-en-v1.5"
@@ -95,7 +98,6 @@ class LambdaMART:
         return rows
 
     def fit(self, groups: list[tuple[str, list[str], list[int]]]) -> "LambdaMART":
-        import lightgbm as lgb
         import numpy as np
 
         x = np.array([row for job, resumes, _ in groups for row in self.features(job, resumes)])
