@@ -1,29 +1,33 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Shortlist: dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<meta name="theme-color" content="#f3ecdd">
 <link rel="stylesheet" href="style.css"></head><body>
 <header><a class="brand" href="./">Shortlist</a><nav><a href="./">Search</a>
 <a href="dashboard.html" aria-current="page">Dashboard</a><a href="report.html">Report</a>
 <a href="https://github.com/yogvidwankhede/shortlist">Code</a></nav></header>
 <main>
 <h1>Can this ranker change ship?</h1>
-<p class="lede">Every number here comes from the files in <code>results/</code>. Lines through dots are 95% intervals.</p>
-<p class="warn" id="note"></p>
-<div class="grid" id="tiles"></div>
+<p class="lede">Three changes to the ranker were put to the test. None was cleared to ship.</p>
+<div class="figures" id="tiles"></div>
+<p class="small" id="note"></p>
 <h2>Release certificates</h2>
 <p class="note">A change ships only if quality is not worse and name and school stability are established.</p>
-<div class="grid" id="certificates"></div>
+<div class="columns" id="certificates"></div>
 <h2>Ranking quality, NDCG@10</h2>
 <p class="note">The first set is graded by a small model, so it says how rankers compare according to that model. Axes start above zero.</p>
-<div class="grid" id="ranking"></div>
+<div class="columns two" id="ranking"></div>
 <h2>How far can LLM labels be trusted?</h2>
 <p class="note">Share of 95% intervals that contained the known truth, synthetic data, 2,000 trials each. The dashed line is the 95% target.</p>
-<div class="card" id="coverage"></div>
+<div id="coverage"></div>
 <h2>Fairness: flips when only the name changes</h2>
 <p class="note">Share of candidates entering or leaving the top 5. The control swaps in another neutral name, so a name rate close to it is instability, not evidence of a group effect.</p>
-<div class="card" id="audit"></div>
+<div id="audit"></div>
 <h2>Recruiting agent</h2>
 <p class="note" id="agentNote"></p>
-<div class="card scroll" id="agent"></div>
+<div class="scroll" id="agent"></div>
 </main>
+<footer>Every number on this page is read from the files in <code>results/</code> in the repository. Lines through dots are 95% intervals.</footer>
 <script type="module" src="js/dashboard.js"></script>
 </body></html>

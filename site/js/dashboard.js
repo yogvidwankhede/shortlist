@@ -59,17 +59,17 @@ const blocked = certificates.certificates.filter(c => c.decision === 'BLOCK').le
 for (const [big, small] of [
   [`${blocked} of ${certificates.certificates.length}`, 'ranker changes blocked by the release check'],
   [pct(worst), 'worst coverage of a 95% interval built from LLM labels alone'],
-  [`${pct(Math.min(...ppi))} to ${pct(Math.max(...ppi))}`, 'coverage with prediction-powered intervals (PPI++)'],
+  [`${(100 * Math.min(...ppi)).toFixed(1)}–${pct(Math.max(...ppi))}`, 'coverage with prediction-powered intervals (PPI++)'],
   [`${bench.p50_ms} ms`, `median search over ${bench.corpus.toLocaleString()} resumes on a laptop GPU (benchmark)`],
-]) $('tiles').append(el('div', {className: 'card stat'}, el('b', {}, big), small));
+]) $('tiles').append(el('div', {}, el('b', {}, big), el('span', {}, small)));
 
 for (const c of certificates.certificates) {
   const e = c.estimate, bound = Math.max(.16, Math.abs(e.low), Math.abs(e.high));
-  $('certificates').append(el('div', {className: 'card'},
+  $('certificates').append(el('div', {},
     el('h3', {}, `${NAMES[c.old]} → ${NAMES[c.new]}`),
     el('span', {className: `verdict ${c.decision === 'SHIP' ? 'ship' : 'block'}`}, c.decision),
-    el('p', {className: 'note'}, c.reason),
-    el('p', {className: 'note'}, `NDCG@10 change from ${e.n_labelled} human-graded and ${e.n_unlabelled} model-graded jobs:`),
+    el('p', {className: 'reason'}, c.reason),
+    el('p', {className: 'small'}, `NDCG@10 change from ${e.n_labelled} human-graded and ${e.n_unlabelled} model-graded jobs:`),
     dots(['change'], [['estimate', '--s1', [[e.value, e.low, e.high]]]], {min: -bound, max: bound, mark: 0, W: 300, left: 50, format: v => (v > 0 ? '+' : '') + v.toFixed(2), title: 'Estimated change with interval'}),
     table(['Check', 'Result', 'Observed', 'Limit'], c.checks.map(k => [k.name.replace(/_/g, ' '), k.verdict === 'pass' ? '✓ pass' : '✗ block', k.observed, k.threshold]))));
 }
@@ -77,7 +77,7 @@ for (const c of certificates.certificates) {
 for (const [key, title] of [['real_jobs_judge_labels', 'Real job texts, model-graded'], ['synthetic_jobs_construction_labels', 'Synthetic jobs, known grades']]) {
   const set = ranking.sets[key].rankers, keys = Object.keys(set).sort((a, b) => set[b].ndcg[0] - set[a].ndcg[0]);
   const values = keys.map(k => set[k].ndcg);
-  $('ranking').append(el('div', {className: 'card'}, el('h3', {}, `${title} (${set[keys[0]].jobs} jobs)`),
+  $('ranking').append(el('div', {}, el('h3', {}, `${title} (${set[keys[0]].jobs} jobs)`),
     dots(keys.map(k => NAMES[k]), [['NDCG@10', '--s1', values]], {min: Math.floor(Math.min(...values.map(v => v[1])) * 10) / 10,
       max: Math.ceil(Math.max(...values.map(v => v[2])) * 10) / 10, format: v => v.toFixed(2), title}),
     asTable(['Ranker', 'NDCG@10', 'Low', 'High'], keys.map((k, i) => [NAMES[k], ...values[i].map(v => v.toFixed(3))]))));
