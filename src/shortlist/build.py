@@ -77,6 +77,8 @@ def build(registry: Path, out: Path, seed: int = 13, frozen: Path | None = None)
             raise SystemExit(f"{len(moved)} frozen sample pairs are no longer in the test split, e.g. "
                              f"{moved[0]['job_id']} / {moved[0]['resume_id']}. Sources or sampling changed.")
     parts = partition(paired, where)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "where.json").write_text(json.dumps({d: where[d] for d in sorted(where)}) + "\n")
     discarded = len(paired) - sum(map(len, parts.values()))
     for split_name in parts:
         parts[split_name] += pool([d for d in unpaired if where[d.id] == split_name], seed=seed)

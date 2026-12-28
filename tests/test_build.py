@@ -53,3 +53,11 @@ def test_build_fails_if_a_frozen_sample_pair_left_the_test_split(tmp_path, mini)
         build(reg, tmp_path / "out", frozen=frozen)
     frozen.write_text((tmp_path / "out" / "test.jsonl").read_text())
     build(reg, tmp_path / "out", frozen=frozen)
+
+
+def test_every_documents_split_is_saved(tmp_path, mini):
+    build(_registry(tmp_path, mini), tmp_path / "out")
+    where = json.loads((tmp_path / "out" / "where.json").read_text())
+    docs = [json.loads(line) for line in (tmp_path / "out" / "docs.jsonl").read_text().splitlines()]
+    assert set(where) == {d["id"] for d in docs}
+    assert set(where.values()) <= {"train", "dev", "test"}

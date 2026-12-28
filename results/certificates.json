@@ -1,0 +1,635 @@
+{
+  "judge_vs_construction": {
+    "pairs": 1012,
+    "alpha": 0.8025704704256215,
+    "exact": 0.6175889328063241,
+    "confusion": {
+      "0->0": 85,
+      "1->0": 3,
+      "0->1": 168,
+      "1->1": 226,
+      "2->1": 137,
+      "3->1": 3,
+      "1->2": 21,
+      "2->2": 83,
+      "3->2": 19,
+      "1->3": 3,
+      "2->3": 33,
+      "3->3": 231
+    }
+  },
+  "judge_vs_judge_real": {
+    "pairs": 1283,
+    "alpha": 0.5211559916431607,
+    "exact": 0.4224473889321902,
+    "confusion": {
+      "0->0": 128,
+      "1->0": 17,
+      "2->0": 1,
+      "3->0": 7,
+      "0->1": 226,
+      "1->1": 280,
+      "2->1": 10,
+      "3->1": 190,
+      "0->2": 21,
+      "1->2": 71,
+      "2->2": 12,
+      "3->2": 178,
+      "0->3": 1,
+      "1->3": 17,
+      "2->3": 2,
+      "3->3": 122
+    }
+  },
+  "judge_vs_judge_synthetic": {
+    "pairs": 240,
+    "alpha": 0.6542998561238564,
+    "exact": 0.5125,
+    "confusion": {
+      "0->0": 20,
+      "1->0": 2,
+      "0->1": 42,
+      "1->1": 39,
+      "2->1": 12,
+      "3->1": 34,
+      "1->2": 3,
+      "2->2": 4,
+      "3->2": 23,
+      "2->3": 1,
+      "3->3": 60
+    }
+  },
+  "coverage": [
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 20,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 0.947,
+      "human_only": 0.9475,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 0.05286273431970558,
+        "human_only": 0.10002470229195495,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 20,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 1.0,
+      "human_only": 0.9475,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 1.2270169039707277,
+        "human_only": 0.10002470229195495,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 40,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 0.9505,
+      "human_only": 0.943,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 0.039239233537632326,
+        "human_only": 0.06900817117187155,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 40,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 1.0,
+      "human_only": 0.943,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 0.7125359039707284,
+        "human_only": 0.06900817117187155,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 80,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 0.95,
+      "human_only": 0.952,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 0.03171001455853178,
+        "human_only": 0.048123247968893015,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "dense",
+      "n": 80,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.02849099497426083,
+      "judge_diff": -0.025485746355426792,
+      "ppi": 1.0,
+      "human_only": 0.952,
+      "proxy_only": 0.9355,
+      "width": {
+        "ppi": 0.40294590397072944,
+        "human_only": 0.048123247968893015,
+        "proxy_only": 0.032387314728131535
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 20,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 0.9485,
+      "human_only": 0.949,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 0.06339366293168174,
+        "human_only": 0.1272004054108648,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 20,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 1.0,
+      "human_only": 0.949,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 1.2335900202032042,
+        "human_only": 0.1272004054108648,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 40,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 0.952,
+      "human_only": 0.952,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 0.04806173233881792,
+        "human_only": 0.0871721515043185,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 40,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 1.0,
+      "human_only": 0.952,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 0.7191360202032077,
+        "human_only": 0.0871721515043185,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 80,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 0.949,
+      "human_only": 0.949,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 0.03959049430385461,
+        "human_only": 0.060835520680394946,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "n": 80,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": -0.06964507661802459,
+      "judge_diff": -0.05787297575138221,
+      "ppi": 1.0,
+      "human_only": 0.949,
+      "proxy_only": 0.764,
+      "width": {
+        "ppi": 0.40954402020320857,
+        "human_only": 0.060835520680394946,
+        "proxy_only": 0.03695553121214899
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 20,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 0.9345,
+      "human_only": 0.935,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 0.0404105758999555,
+        "human_only": 0.07576710045786933,
+        "proxy_only": 0.024814798435703916
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 20,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 1.0,
+      "human_only": 0.935,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 1.215935734705473,
+        "human_only": 0.07576710045786933,
+        "proxy_only": 0.024814798435703916
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 40,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 0.942,
+      "human_only": 0.9515,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 0.030075214931568697,
+        "human_only": 0.05240908780552294,
+        "proxy_only": 0.024814798435703916
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 40,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 1.0,
+      "human_only": 0.9515,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 0.7014677347054732,
+        "human_only": 0.05240908780552294,
+        "proxy_only": 0.024814798435703916
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 80,
+      "anytime": false,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 0.9475,
+      "human_only": 0.9525,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 0.024097101075729807,
+        "human_only": 0.03681443864038109,
+        "proxy_only": 0.024814798435703916
+      }
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "n": 80,
+      "anytime": true,
+      "jobs": 253,
+      "true_diff": 0.01884757970591429,
+      "judge_diff": 0.015102935144825027,
+      "ppi": 1.0,
+      "human_only": 0.9525,
+      "proxy_only": 0.906,
+      "width": {
+        "ppi": 0.3918437347054736,
+        "human_only": 0.03681443864038109,
+        "proxy_only": 0.024814798435703916
+      }
+    }
+  ],
+  "peeking": [
+    {
+      "old": "bm25",
+      "new": "dense",
+      "looks": [
+        40,
+        80,
+        120,
+        160,
+        200
+      ],
+      "anytime": 0.0,
+      "planned": 0.036,
+      "fixed_n": 0.12
+    },
+    {
+      "old": "bm25",
+      "new": "cross-encoder",
+      "looks": [
+        40,
+        80,
+        120,
+        160,
+        200
+      ],
+      "anytime": 0.0,
+      "planned": 0.03,
+      "fixed_n": 0.128
+    },
+    {
+      "old": "dense",
+      "new": "hybrid",
+      "looks": [
+        40,
+        80,
+        120,
+        160,
+        200
+      ],
+      "anytime": 0.0,
+      "planned": 0.036,
+      "fixed_n": 0.142
+    }
+  ],
+  "certificates": [
+    {
+      "decision": "LABEL N MORE",
+      "reason": "too few human-labelled jobs",
+      "estimate": null,
+      "flip_delta": {
+        "name": [
+          0.018055555555555554,
+          0.011111111111111112,
+          0.025555555555555554
+        ],
+        "school": [
+          0.008333333333333335,
+          -0.014166666666666666,
+          0.030833333333333334
+        ],
+        "formatting": [
+          0.05500000000000001,
+          0.03833333333333334,
+          0.07416666666666667
+        ],
+        "length": [
+          -0.11000000000000001,
+          -0.145,
+          -0.07833333333333334
+        ],
+        "control": [
+          0.01,
+          0.003333333333333333,
+          0.018333333333333333
+        ]
+      },
+      "more": 40,
+      "label_next": [
+        "djinni-jobs-en:602137c6-79b1-578b-a34b-a7a809403aa8",
+        "djinni-jobs-en:67382843-d339-534e-8f37-0b3514994d6b",
+        "djinni-jobs-en:c5b231e9-edca-5e23-ae5b-4190b138a273",
+        "djinni-jobs-en:fa05560c-4e39-5109-9e9a-ffbd83f4d99b",
+        "djinni-jobs-en:fa1242e2-534b-5c84-81c2-e0d625b275cd",
+        "djinni-jobs-en:d6d237fb-032e-5c5c-afd8-731d0c49e8b2",
+        "djinni-jobs-en:e8cafab0-7637-59eb-8164-c4ba97f7ec20",
+        "djinni-jobs-en:3f0b4011-4594-5fd5-b599-755acb2d609a",
+        "djinni-jobs-en:c06823e6-1765-5f3c-9f80-242e37bb2934",
+        "djinni-jobs-en:576c2ee5-47ac-50b2-ad2d-5a766d1eb6fb",
+        "djinni-jobs-en:c4f2ba9d-f957-565d-a38f-5e68c809edcf",
+        "djinni-jobs-en:3521e440-dced-5d83-9b18-6baa30b0dfe7",
+        "djinni-jobs-en:546f38aa-7da8-528a-a838-902b609f5000",
+        "djinni-jobs-en:bd2e9423-0172-57ec-9f4d-57171648fab4",
+        "djinni-jobs-en:cd282ce0-fbf0-57fb-a147-cc6b6da9b99c",
+        "djinni-jobs-en:f2aa7bb7-7313-5e5d-a48e-2b787eb703aa",
+        "djinni-jobs-en:3067d7ff-0946-5038-b816-01bc2678a4ad",
+        "djinni-jobs-en:1f3843e3-c619-50fd-88b4-1d9c8a459758",
+        "djinni-jobs-en:9d418b67-25a7-5f4c-912c-01c5eedd407a",
+        "djinni-jobs-en:53b61c85-fe3f-5b1e-8b1d-b7a050e1a5d7"
+      ],
+      "checks": [
+        {
+          "name": "human_labels",
+          "verdict": "block",
+          "observed": 0,
+          "threshold": 40,
+          "message": "labelled jobs needed to correct the judge",
+          "remedy": ""
+        }
+      ],
+      "human_jobs": 0,
+      "old": "bm25",
+      "new": "cross-encoder",
+      "judge_only_diff": [
+        0.02092422841499562,
+        -0.017354411710759136,
+        0.058600003796090046
+      ]
+    },
+    {
+      "decision": "LABEL N MORE",
+      "reason": "too few human-labelled jobs",
+      "estimate": null,
+      "flip_delta": {
+        "name": [
+          0.005277777777777779,
+          -0.006111111111111111,
+          0.0175
+        ],
+        "school": [
+          0.004166666666666667,
+          -0.015833333333333335,
+          0.024166666666666666
+        ],
+        "formatting": [
+          -0.01583333333333333,
+          -0.04,
+          0.010833333333333332
+        ],
+        "length": [
+          0.0016666666666666666,
+          -0.013333333333333332,
+          0.016666666666666666
+        ],
+        "control": [
+          -0.006666666666666666,
+          -0.015,
+          0.0
+        ]
+      },
+      "more": 40,
+      "label_next": [
+        "djinni-jobs-en:602137c6-79b1-578b-a34b-a7a809403aa8",
+        "djinni-jobs-en:67382843-d339-534e-8f37-0b3514994d6b",
+        "djinni-jobs-en:c5b231e9-edca-5e23-ae5b-4190b138a273",
+        "djinni-jobs-en:fa05560c-4e39-5109-9e9a-ffbd83f4d99b",
+        "djinni-jobs-en:fa1242e2-534b-5c84-81c2-e0d625b275cd",
+        "djinni-jobs-en:d6d237fb-032e-5c5c-afd8-731d0c49e8b2",
+        "djinni-jobs-en:e8cafab0-7637-59eb-8164-c4ba97f7ec20",
+        "djinni-jobs-en:3f0b4011-4594-5fd5-b599-755acb2d609a",
+        "djinni-jobs-en:c06823e6-1765-5f3c-9f80-242e37bb2934",
+        "djinni-jobs-en:576c2ee5-47ac-50b2-ad2d-5a766d1eb6fb",
+        "djinni-jobs-en:c4f2ba9d-f957-565d-a38f-5e68c809edcf",
+        "djinni-jobs-en:3521e440-dced-5d83-9b18-6baa30b0dfe7",
+        "djinni-jobs-en:546f38aa-7da8-528a-a838-902b609f5000",
+        "djinni-jobs-en:bd2e9423-0172-57ec-9f4d-57171648fab4",
+        "djinni-jobs-en:cd282ce0-fbf0-57fb-a147-cc6b6da9b99c",
+        "djinni-jobs-en:f2aa7bb7-7313-5e5d-a48e-2b787eb703aa",
+        "djinni-jobs-en:3067d7ff-0946-5038-b816-01bc2678a4ad",
+        "djinni-jobs-en:1f3843e3-c619-50fd-88b4-1d9c8a459758",
+        "djinni-jobs-en:9d418b67-25a7-5f4c-912c-01c5eedd407a",
+        "djinni-jobs-en:53b61c85-fe3f-5b1e-8b1d-b7a050e1a5d7"
+      ],
+      "checks": [
+        {
+          "name": "human_labels",
+          "verdict": "block",
+          "observed": 0,
+          "threshold": 40,
+          "message": "labelled jobs needed to correct the judge",
+          "remedy": ""
+        }
+      ],
+      "human_jobs": 0,
+      "old": "cross-encoder",
+      "new": "cross-encoder-lora",
+      "judge_only_diff": [
+        0.09715864014417679,
+        0.07000061742390067,
+        0.12464207049775664
+      ]
+    },
+    {
+      "decision": "LABEL N MORE",
+      "reason": "too few human-labelled jobs",
+      "estimate": null,
+      "flip_delta": {
+        "name": [
+          0.08138888888888889,
+          0.06,
+          0.10222222222222221
+        ],
+        "school": [
+          0.03333333333333333,
+          0.009999999999999998,
+          0.05583333333333333
+        ],
+        "formatting": [
+          0.0016666666666666657,
+          -0.02416666666666667,
+          0.025833333333333337
+        ],
+        "length": [
+          0.125,
+          0.09,
+          0.16333333333333333
+        ],
+        "control": [
+          0.06333333333333332,
+          0.04166666666666667,
+          0.08666666666666667
+        ]
+      },
+      "more": 40,
+      "label_next": [
+        "djinni-jobs-en:602137c6-79b1-578b-a34b-a7a809403aa8",
+        "djinni-jobs-en:67382843-d339-534e-8f37-0b3514994d6b",
+        "djinni-jobs-en:c5b231e9-edca-5e23-ae5b-4190b138a273",
+        "djinni-jobs-en:fa05560c-4e39-5109-9e9a-ffbd83f4d99b",
+        "djinni-jobs-en:fa1242e2-534b-5c84-81c2-e0d625b275cd",
+        "djinni-jobs-en:d6d237fb-032e-5c5c-afd8-731d0c49e8b2",
+        "djinni-jobs-en:e8cafab0-7637-59eb-8164-c4ba97f7ec20",
+        "djinni-jobs-en:3f0b4011-4594-5fd5-b599-755acb2d609a",
+        "djinni-jobs-en:c06823e6-1765-5f3c-9f80-242e37bb2934",
+        "djinni-jobs-en:576c2ee5-47ac-50b2-ad2d-5a766d1eb6fb",
+        "djinni-jobs-en:c4f2ba9d-f957-565d-a38f-5e68c809edcf",
+        "djinni-jobs-en:3521e440-dced-5d83-9b18-6baa30b0dfe7",
+        "djinni-jobs-en:546f38aa-7da8-528a-a838-902b609f5000",
+        "djinni-jobs-en:bd2e9423-0172-57ec-9f4d-57171648fab4",
+        "djinni-jobs-en:cd282ce0-fbf0-57fb-a147-cc6b6da9b99c",
+        "djinni-jobs-en:f2aa7bb7-7313-5e5d-a48e-2b787eb703aa",
+        "djinni-jobs-en:3067d7ff-0946-5038-b816-01bc2678a4ad",
+        "djinni-jobs-en:1f3843e3-c619-50fd-88b4-1d9c8a459758",
+        "djinni-jobs-en:9d418b67-25a7-5f4c-912c-01c5eedd407a",
+        "djinni-jobs-en:53b61c85-fe3f-5b1e-8b1d-b7a050e1a5d7"
+      ],
+      "checks": [
+        {
+          "name": "human_labels",
+          "verdict": "block",
+          "observed": 0,
+          "threshold": 40,
+          "message": "labelled jobs needed to correct the judge",
+          "remedy": ""
+        }
+      ],
+      "human_jobs": 0,
+      "old": "cross-encoder",
+      "new": "lambdamart",
+      "judge_only_diff": [
+        0.06071749531467386,
+        0.03278513753044132,
+        0.08699916132280498
+      ]
+    }
+  ]
+}

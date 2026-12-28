@@ -1,0 +1,8 @@
+{
+  "queries": 200,
+  "corpus": 1200,
+  "p50_ms": 42.1,
+  "p95_ms": 43.7,
+  "api_cost_usd": 0,
+  "machine": "Darwin arm64"
+}
