@@ -1,33 +1,75 @@
 # Shortlist
 
 [![ci](https://github.com/yogvidwankhede/shortlist/actions/workflows/ci.yml/badge.svg)](https://github.com/yogvidwankhede/shortlist/actions/workflows/ci.yml)
+[![pages](https://github.com/yogvidwankhede/shortlist/actions/workflows/pages.yml/badge.svg)](https://github.com/yogvidwankhede/shortlist/actions/workflows/pages.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 Job-to-resume ranking, built to answer one question: **how far can LLM-written relevance labels be trusted
 when deciding which ranker is better?**
 
-Full numbers, with intervals: [docs/report.md](docs/report.md).
+### [Live search](https://yogvidwankhede.github.io/shortlist/) · [Dashboard](https://yogvidwankhede.github.io/shortlist/dashboard.html) · [Report](https://yogvidwankhede.github.io/shortlist/report.html)
 
-[Static demo](https://yogvidwankhede.github.io/shortlist/): precomputed searches over synthetic resumes.
+The live search runs the rankers in your browser over 1,200 synthetic resumes. Type any job, switch between
+ranking stages, and test whether changing only a candidate's name or school moves their place.
 
-> **Read first.** 45 real jobs were graded by people: about 30 graders in about an hour, merged into one file that
-> does not record who graded what. Treat the certificates that use these grades as provisional. All three ranker
-> changes tested came out **BLOCK**, on name or school stability. Details are at the top of the report.
+[![Dashboard: three ranker changes blocked, with coverage and certificate results](docs/img/dashboard.png)](https://yogvidwankhede.github.io/shortlist/dashboard.html)
 
-## What it found
+## Results
 
-- **The judge alone is not enough.** Over 2,000 trials, a 95% interval built from judge labels alone contained
-  the truth as rarely as 76%. Prediction-powered intervals (PPI++) with 20 to 80 ground-truth jobs stayed
-  between 93.5% and 95.2%, with one half to two thirds the width of using those jobs alone. Truth here is synthetic.
-- **Two local judges disagree a lot** on real text: same grade on 42% of 1,283 pairs.
-- **Peeking costs.** Re-testing five times at the usual level missed the truth in 12% to 14% of trials; the
-  planned-looks correction kept it between 3.0% and 3.6%. The distribution-free interval never missed, and was too wide
-  to decide anything.
-- **Name edits move rankers**, but for dense retrieval and LambdaMART a swap between two neutral names moves
-  them nearly as much: instability, which the data cannot separate from a group effect.
+| Finding | Number | Evidence |
+|---|---|---|
+| A 95% interval from LLM labels alone can miss badly | covered the truth as rarely as **76%** | synthetic, 2,000 trials |
+| Adding a few known grades fixes it (PPI++) | **93.5% to 95.2%** coverage, 20 to 80 graded jobs | synthetic |
+| Two local LLM judges disagree on real text | same grade on **42%** of 1,283 pairs | real job texts |
+| Peeking breaks intervals | **12% to 14%** misses uncorrected, **3.0% to 3.6%** with planned looks | synthetic, 500 trials |
+| Screening agent | **81%** of decisions correct, best candidate picked in **93%** of 30 jobs | synthetic |
 
-- **Agent, on synthetic jobs:** 81% of screening decisions correct, the best candidate picked in 93% of 30
-  jobs, and 11 to 15 claims per run of 30 jobs rejected because the quoted evidence did not hold up. The attack
-  tests are weak: none of the planted texts names a skill, so the quote check blocks them by construction.
+### Ranking quality (NDCG@10)
+
+| Ranker | Real job texts, graded by a small LLM (120 jobs) | Synthetic jobs, known grades (60 jobs) |
+|---|---|---|
+| BM25 | 0.552 | 0.943 |
+| Dense (bge-small) | 0.542 | 0.910 |
+| Hybrid | 0.625 | 0.936 |
+| Cross-encoder | 0.573 | 0.870 |
+| LambdaMART | 0.633 | **0.974** |
+| LoRA cross-encoder | **0.670** | 0.939 |
+
+The two sets disagree on which ranker is best, which is the problem this project is about. LambdaMART and LoRA
+also learned from the judge's grades, which favours them on the first column.
+
+### Release certificates
+
+| Ranker change | Quality change (NDCG@10, 95% interval) | Decision | Why |
+|---|---|---|---|
+| BM25 → cross-encoder | +0.045 [-0.040, +0.131] | **BLOCK** | name stability not established |
+| Cross-encoder → LoRA | +0.092 [+0.036, +0.148] | **BLOCK** | school stability not established |
+| Cross-encoder → LambdaMART | +0.083 [+0.030, +0.137] | **BLOCK** | name flip rate got worse |
+
+Two of the three raise quality and are still blocked.
+
+> **These certificates are provisional.** Their 45 human-graded jobs came from about 30 people in about an hour,
+> merged into one file that does not record who graded what, and they match Claude Opus 5.6 on 91% of pairs
+> after the first job. See [data/labels](data/labels/README.md).
+
+Full numbers with intervals: [docs/report.md](docs/report.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  J[Job text] --> B[BM25]
+  J --> D[Dense retrieval]
+  B --> H[Rank fusion]
+  D --> H
+  H --> R[Reranker]
+  R --> S[Shortlist]
+  R --> A[Counterfactual audit]
+  L[LLM grades] --> P[PPI++ certificate]
+  G[Human grades] --> P
+  A --> P
+  P --> V{SHIP / BLOCK / LABEL MORE}
+```
 
 ## What is in it
 
@@ -38,8 +80,15 @@ Full numbers, with intervals: [docs/report.md](docs/report.md).
   and school stability.
 - **Counterfactual audit** of rankers and of the model judge.
 - **Recruiting agent** that screens with quoted evidence and drafts outreach. It has no send tool.
+- **Web app:** static pages in [site/](site/) that run BM25 and 8-bit copies of the two models in the browser.
+  On four example jobs, 8 or 9 of its top 10 matched the Python service.
 - **Service:** FastAPI with metrics, a container, [Terraform for Cloud Run](infra/main.tf) (validated, never
   applied), a [runbook](docs/runbook.md) and CI.
+
+## A note on the name tests
+
+Name edits move rankers, but for dense retrieval and LambdaMART a swap
+between two neutral names moves them nearly as much, so instability cannot be separated from a group effect.
 
 ## Run it
 
@@ -49,7 +98,9 @@ Needs [uv](https://docs.astral.sh/uv/). Tests need no model and no data.
 uv sync
 make check   # lint and tests
 make data    # docs, splits and docs/data-card.md
-make serve   # demo on synthetic resumes, http://localhost:8080
+make serve   # search service on synthetic resumes, http://localhost:8080
+make demo    # rebuild the data and report page under site/
+python3 -m http.server -d site 8000   # the web app, http://localhost:8000
 ```
 
 To reproduce the report, install [Ollama](https://ollama.com), then:

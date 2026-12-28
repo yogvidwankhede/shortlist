@@ -1,35 +1,27 @@
-from shortlist.rankers import BM25
-from shortlist.serve import create_app
-from shortlist.static_demo import examples, page
+import json
+
+from shortlist.static_demo import export, report_html
 
 
-class Overlap:
-    def score(self, job, texts):
-        return [len(set(job.lower().split()) & set(t.lower().split())) for t in texts]
+def row(resume, text):
+    return {"job_id": "j0", "job_text": "A frontend role. We need python.", "job_skills": ["Python", "SQL"], "job_years": 3,
+            "resume_id": resume, "resume_text": text, "resume_skills": ["Python"], "resume_years": 4, "grade": 2}
 
 
-def row(job, resume, grade, text):
-    return {"job_id": job, "job_text": "We need python.", "job_skills": ["Python", "SQL"], "job_years": 3,
-            "resume_id": resume, "resume_text": text, "resume_skills": ["Python"], "resume_years": 4,
-            "grade": grade}
+def test_export_writes_one_vector_and_the_ground_truth_per_resume(tmp_path):
+    def encode(texts):
+        return [[1.0, 0.0] for _ in texts]
+
+    export(tmp_path, [row("a", "I use python."), row("b", "I cook.")], encode, {"ranking": {"x": 1}})
+    corpus = json.loads((tmp_path / "corpus.json").read_text())
+    assert [r["id"] for r in corpus["resumes"]] == ["a", "b"]
+    assert corpus["resumes"][0]["skills"] == ["Python"] and corpus["resumes"][0]["years"] == 4
+    assert corpus["dim"] == 2 and (tmp_path / "vectors.bin").stat().st_size == 2 * 2 * 4
+    assert corpus["jobs"][0]["text"] == "A frontend role. We need python." and corpus["names"] and corpus["schools"]
+    assert json.loads((tmp_path / "results.json").read_text()) == {"ranking": {"x": 1}}
 
 
-ROWS = [row("j0", "a", 2, "I use python daily."), row("j1", "b", 0, "I cook <b>soup</b> with python.")]
-
-
-def built():
-    corpus = {r["resume_id"]: r["resume_text"] for r in ROWS}
-    return examples(ROWS, create_app(corpus, BM25(list(corpus.values())), Overlap()), ["j0"])
-
-
-def test_every_result_carries_the_skills_and_years_it_was_built_with():
-    results = built()[0]["results"]
-    assert {r["id"]: (r["has"], r["years"]) for r in results} == {"a": (1, 4), "b": (1, 4)}
-    assert "has 1 of 2 required skills, 4 years" in page(built())
-
-
-def test_the_page_says_what_it_is_and_escapes_resume_text():
-    html = page(built())
-    assert "Synthetic" in html and "precomputed" in html
-    assert "<b>soup</b>" not in html and "&lt;b&gt;soup&lt;/b&gt;" in html
-    assert "We need python." in html
+def test_the_report_page_renders_headings_and_tables():
+    html = report_html("# Title\n\n## Part\n\n| a | b |\n|---|---|\n| 1 | <script> |\n")
+    assert '<h2 id="part">Part</h2>' in html and "<table>" in html
+    assert "<script>" not in html.split("<main")[1]
